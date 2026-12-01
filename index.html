@@ -25,100 +25,103 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Outfit,system-ui,sans-serif;overflow-x:clip;padding-bottom:70px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--mode);outline-offset:2px}
-.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.wrap{max-width:640px;margin:0 auto;padding:0 12px}
 /* hero */
-.hero{background:var(--mode);color:#fff;padding:18px 0 22px;transition:background .4s}
+.hero{background:var(--mode);color:#fff;padding:10px 0 12px;transition:background .4s}
 .hero .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
 .logo{display:inline-flex;align-items:center;gap:8px;line-height:1.1}
-.logo svg{width:30px;height:30px;flex:none;background:rgba(255,255,255,.18);border-radius:9px;padding:3px}
-.logo b{font-size:18px;font-weight:700;letter-spacing:.01em;display:block}
+.logo svg{width:26px;height:26px;flex:none;background:rgba(255,255,255,.18);border-radius:9px;padding:3px}
+.logo b{font-size:16px;font-weight:700;letter-spacing:.01em;display:block}
 .logo small{font-size:12px;opacity:.85}
 .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border-radius:99px;padding:4px 10px;font-size:13px;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:#fff}
 .dot.live{animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){.dot.live{animation:none}}
-.big{display:flex;align-items:flex-end;gap:14px;margin-top:14px;flex-wrap:wrap}
-.temp{font-size:clamp(64px,20vw,96px);font-weight:600;line-height:.9;letter-spacing:-.02em}
+.big{display:flex;align-items:flex-end;gap:12px;margin-top:6px;flex-wrap:wrap}
+.temp{font-size:clamp(46px,14vw,62px);font-weight:600;line-height:.9;letter-spacing:-.02em}
 .temp small{font-size:.38em;font-weight:500;margin-left:2px}
-.meta{padding-bottom:8px;font-size:15px}
-.meta b{font-size:20px;font-weight:600}
-.state{margin-top:14px;display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.16);border-radius:14px;padding:10px 12px;font-size:15px}
-.state .ico{width:34px;height:34px;flex:none}
+.meta{padding-bottom:4px;font-size:14px;line-height:1.3}
+.meta b{font-size:17px;font-weight:600}
+.state{margin-top:8px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.16);border-radius:12px;padding:6px 10px;font-size:14px;line-height:1.25}
+.state .ico{width:26px;height:26px;flex:none}
 .flame{transform-origin:50% 90%}
 .on .flame{animation:flick 1.2s ease-in-out infinite}
 @keyframes flick{50%{transform:scale(.88)}}
 @media(prefers-reduced-motion:reduce){.on .flame{animation:none}}
 /* sections */
-h1{font-size:32px;line-height:1.05;margin:22px 0 4px;text-wrap:balance}
-h2{font-size:20px;margin:26px 0 10px}
-.lead{color:var(--mut);margin:0 0 14px}
-.card{background:var(--sf);border-radius:16px;padding:14px;margin-bottom:12px}
+h1{font-size:22px;line-height:1.1;margin:12px 0 2px;text-wrap:balance}
+h2{font-size:16px;margin:14px 0 6px}
+.lead{color:var(--mut);margin:0 0 8px;font-size:14px}
+.card{background:var(--sf);border-radius:14px;padding:10px;margin-bottom:8px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-.kv{background:var(--bg);border-radius:10px;padding:8px 10px}
-.kv span{display:block;font-size:13px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}
+.kv{background:var(--bg);border-radius:9px;padding:5px 7px;font-size:14px;line-height:1.25}
+.kv span{display:block;font-size:12px;color:var(--mut)}
 .kv b{font-weight:600;white-space:nowrap}
-.badge{font-size:13px;border-radius:99px;padding:2px 9px;background:var(--sf2);white-space:nowrap}
+.badge{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--sf2);white-space:nowrap}
 .badge.pri{background:var(--mode);color:#fff}
 .badge.bad{background:var(--bad);color:#fff}
-.stemp{font-size:44px;font-weight:600;line-height:1;margin-top:8px}
-.stemp small{font-size:18px;color:var(--mut);font-weight:500}
-.bar{height:6px;background:var(--sf2);border-radius:9px;margin-top:5px;overflow:hidden}
+.stemp{font-size:30px;font-weight:600;line-height:1}
+.stemp small{font-size:15px;color:var(--mut);font-weight:500}
+.bar{height:4px;background:var(--sf2);border-radius:9px;margin-top:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ok)}
-.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.btn{min-height:44px;border:0;border-radius:12px;padding:0 14px;background:var(--sf2);font-weight:500}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.btn{min-height:38px;border:0;border-radius:10px;padding:0 12px;background:var(--sf2);font-weight:500;font-size:14px}
 .btn.pri{background:var(--mode);color:#fff}
 .btn.ghost{background:transparent;border:1px solid var(--line)}
 .btn:disabled{opacity:.45;cursor:default}
-.inp{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px;width:100%}
-label.f{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+.inp{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px;width:100%}
+label.f{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .seg{display:flex;background:var(--sf2);border-radius:12px;padding:3px;gap:3px}
-.seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;font-weight:500}
+.seg button{flex:1;min-height:36px;font-size:14px;border:0;border-radius:10px;background:transparent;font-weight:500}
 .seg button.sel{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 /* programme */
-.week .day{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px;padding:6px 4px;border-radius:10px;border:0;background:transparent;width:100%;text-align:left}
+.week .day{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:6px;padding:3px 4px;border-radius:10px;border:0;background:transparent;width:100%;text-align:left}
 .week .day.sel{background:var(--sf2)}
-.tl{position:relative;height:22px;border-radius:6px;background:var(--off);overflow:hidden}
+.tl{position:relative;height:16px;border-radius:6px;background:var(--off);overflow:hidden}
 .tl i{position:absolute;top:0;bottom:0}
-.ticks{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;font-size:13px;color:var(--mut);padding:0 4px}
+.ticks{display:grid;grid-template-columns:26px minmax(0,1fr);gap:6px;font-size:12px;color:var(--mut);padding:0 4px}
 .ticks div{display:flex;justify-content:space-between}
-.pl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 44px;gap:6px;align-items:center;margin-bottom:10px;background:var(--sf);border-radius:14px;padding:8px}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 44px;gap:5px;align-items:center;margin-bottom:6px;background:var(--sf);border-radius:12px;padding:6px}
 .pl select{grid-column:1/4}
-.pl .x{min-height:44px;border:0;border-radius:10px;background:var(--sf2);font-size:20px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-top:8px}
+.pl .x{min-height:40px;border:0;border-radius:10px;background:var(--sf2);font-size:20px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:6px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 /* modes */
-.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.mode{border:2px solid transparent;border-radius:14px;background:var(--sf);padding:12px;text-align:left;min-height:84px}
-.mode b{display:block;font-size:17px}
-.mode span{font-size:14px;color:var(--mut)}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mode{border:2px solid transparent;border-radius:12px;background:var(--sf);padding:7px 10px;text-align:left;min-height:52px;line-height:1.25}
+.mode b{display:block;font-size:15px}
+.mode span{font-size:12.5px;color:var(--mut)}
 .mode.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--bg))}
 .mode.full{grid-column:1/-1}
-.step{display:flex;align-items:center;gap:10px}
-.step button{width:48px;height:48px;border-radius:50%;border:0;background:var(--sf2);font-size:24px;font-weight:600}
-.step output{font-size:26px;font-weight:600;min-width:84px;text-align:center;white-space:nowrap}
+.step{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px}
+.step button{width:38px;height:38px;border-radius:50%;border:0;background:var(--bg);font-size:20px;font-weight:600;flex:none}
+.step output{font-size:19px;font-weight:600;text-align:center;white-space:nowrap}
+.spg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.spg .card{margin:0}
 .sw{position:relative;width:52px;height:30px;flex:none}
 .sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer}
 .sw span{position:absolute;inset:0;background:var(--sf2);border-radius:99px;transition:.2s;pointer-events:none}
 .sw span::after{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .sw input:checked+span{background:var(--ok)}
 .sw input:checked+span::after{left:25px}
-.note{font-size:14px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut)}
 .warnbox{background:color-mix(in srgb,var(--warn) 16%,var(--bg));border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
 /* nav */
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav a{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;color:var(--mut);text-decoration:none;font-size:13px;min-height:56px}
-nav a svg{width:24px;height:24px}
+nav a{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 6px;color:var(--mut);text-decoration:none;font-size:12px;min-height:48px}
+nav a svg{width:22px;height:22px}
 nav a.sel{color:var(--mode);font-weight:600}
 .tab{display:none}.tab.sel{display:block}
-.savebar{position:sticky;bottom:92px;display:flex;gap:8px;margin-top:14px;background:var(--bg);padding:8px 0}
+.savebar{position:sticky;bottom:56px;display:flex;gap:8px;margin-top:14px;background:var(--bg);padding:8px 0}
 .savebar .btn{flex:1}
-#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
+#toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
 #toast.show{opacity:1;transform:translateX(-50%)}
 </style>
 </head>
@@ -141,16 +144,16 @@ nav a.sel{color:var(--mode);font-weight:600}
   <!-- AMBIANCE -->
   <section class="tab" id="t-ambiance">
     <h1>Ambiance</h1>
-    <p class="lead">Mesures de chaque sonde et état du relais de la PAC.</p>
+    
     <div id="sensors"></div>
-    <h2>Pompe à chaleur</h2>
+    <h2 style="margin-top:10px">Pompe à chaleur</h2>
     <div class="card" id="pacCard"></div>
   </section>
 
   <!-- PROGRAMME -->
   <section class="tab" id="t-programme">
     <h1>Programme horaire</h1>
-    <p class="lead">En mode Auto, la PAC suit ces plages. Touchez un jour pour le modifier.</p>
+    <p class="lead">Utilisé en mode Auto. Touchez un jour pour le modifier.</p>
     <div class="card">
       <div class="week" id="week"></div>
       <div class="ticks"><span></span><div><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div></div>
@@ -169,7 +172,7 @@ nav a.sel{color:var(--mode);font-weight:600}
   <!-- MODES -->
   <section class="tab" id="t-modes">
     <h1>Modes et températures</h1>
-    <p class="lead">Choisissez comment la PAC fonctionne et réglez la température de chaque mode.</p>
+    
     <div class="modes" id="modes"></div>
     <div class="card" id="vacPanel" hidden style="margin-top:10px">
       <label class="f" for="vacEnd" style="margin-top:0">Date et heure de retour (facultatif)</label>
@@ -178,11 +181,11 @@ nav a.sel{color:var(--mode);font-weight:600}
       <button class="btn pri" id="vacGo" style="width:100%">Activer le mode Vacances</button>
     </div>
     <h2>Températures de consigne</h2>
-    <div id="sps"></div>
+    <div id="sps" class="spg"></div>
     <h2>Écart de régulation</h2>
     <div class="card">
-      <div class="row"><div><b>Écart</b><div class="note">La PAC démarre sous (consigne − écart) et s'arrête à la consigne.</div></div></div>
-      <div class="step" style="margin-top:10px"><button data-st="h" data-d="-0.1" aria-label="Diminuer l'écart">−</button><output id="o-h">--</output><button data-st="h" data-d="0.1" aria-label="Augmenter l'écart">+</button></div>
+      <div class="note">Démarrage sous (consigne − écart), arrêt à la consigne.</div>
+      <div class="step" style="max-width:220px"><button data-st="h" data-d="-0.1" aria-label="Diminuer l'écart">−</button><output id="o-h">--</output><button data-st="h" data-d="0.1" aria-label="Augmenter l'écart">+</button></div>
     </div>
   </section>
 
@@ -231,13 +234,13 @@ const DAYS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche']
 const DS = ['L','M','M','J','V','S','D'];
 const MODES = {
   auto:{n:'Auto',d:'Suit le programme horaire',c:'var(--chaud)'},
-  chaud:{n:'Chaud',d:'Consigne confort en permanence',c:'var(--chaud)'},
-  nuit:{n:'Nuit',d:'Température réduite en permanence',c:'var(--nuit)'},
-  vac:{n:'Vacances',d:'Absence, température basse',c:'var(--vac)'},
-  off:{n:'Arrêt',d:'Hors-gel seulement',c:'var(--off)'}
+  chaud:{n:'Chaud',d:'Confort permanent',c:'var(--chaud)'},
+  nuit:{n:'Nuit',d:'Réduit permanent',c:'var(--nuit)'},
+  vac:{n:'Vacances',d:'Absence prolongée',c:'var(--vac)'},
+  off:{n:'Arrêt',d:'Hors-gel seul',c:'var(--off)'}
 };
 const EFFC = {chaud:'var(--chaud)',nuit:'var(--nuit)',vac:'var(--vac)',off:'var(--off)'};
-const SP = [['sc','Chaud','var(--chaud)',15,26],['sn','Nuit','var(--nuit)',12,24],['sv','Vacances','var(--vac)',8,20],['sf','Hors-gel (Arrêt)','var(--off)',5,12]];
+const SP = [['sc','Chaud','var(--chaud)',15,26],['sn','Nuit','var(--nuit)',12,24],['sv','Vacances','var(--vac)',8,20],['sf','Hors-gel','var(--off)',5,12]];
 const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 let S = null;               // dernier état reçu
@@ -342,7 +345,8 @@ function renderHero(){
   $('hRun').textContent = o.on ? 'La PAC chauffe' : 'La PAC est au repos';
   $('hWhy').textContent = (o.why||'') + (o.fb ? ' · sonde de secours utilisée' : '');
 }
-function rssiTxt(r){ if(typeof r!=='number') return '--'; return (r>-60?'Excellent':r>-70?'Bon':r>-80?'Faible':'Très faible')+` (${r} dBm)`; }
+function rssiTxt(r){ if(typeof r!=='number') return '--'; return r>-60?'Excellent':r>-70?'Bon':r>-80?'Faible':'Très faible'; }
+const agoS = ts => { if(!ts) return '--'; const m=Math.round((nowS()-ts)/60); return m<1?'à l\u2019inst.':m<60?m+' min':Math.floor(m/60)+' h'; };
 function renderAmb(){
   if(!S){ $('sensors').innerHTML='<div class="card note">Aucune donnée reçue pour le moment.</div>'; $('pacCard').innerHTML=''; return; }
   const c=S.cfg, t=nowS();
@@ -350,26 +354,23 @@ function renderAmb(){
     const v=S.v[i]||{}, mute=!v.ts||(t-v.ts)>c.to*60, pri=c.src==='p'&&c.pr===i;
     const b=typeof v.b==='number'?v.b:null;
     return `<div class="card">
-      <div class="row"><b style="font-size:18px">${esc(s.n)}</b><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${pri?'<span class="badge pri">Prioritaire</span>':''}${!s.e?'<span class="badge">Désactivée</span>':''}${mute?'<span class="badge bad">Muette</span>':''}</span></div>
-      <div class="stemp">${f1(v.t)}<small> °C</small></div>
-      <div class="grid2">
+      <div class="row"><b style="font-size:16px">${esc(s.n)}</b><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${pri?'<span class="badge pri">Prioritaire</span>':''}${!s.e?'<span class="badge">Désactivée</span>':''}${mute?'<span class="badge bad">Muette</span>':''}</span></div>
+      <div class="row" style="align-items:center;margin-top:4px"><div class="stemp">${f1(v.t)}<small> °C</small></div>
+        <div class="btns" style="margin-top:0"><button class="btn ${pri?'pri':''}" data-pri="${i}" ${pri||!s.e?'disabled':''} style="min-height:34px">${pri?'Prioritaire':'Prioriser'}</button><button class="btn ghost" data-en="${i}" style="min-height:34px">${s.e?'Désactiver':'Activer'}</button></div></div>
+      <div class="grid4">
         <div class="kv"><span>Humidité</span><b>${typeof v.h==='number'?Math.round(v.h)+' %':'--'}</b></div>
-        <div class="kv"><span>Batterie</span><b>${v.x?'Secteur (USB)':b!==null?b+' %':'--'}</b>${!v.x&&b!==null?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,b))}%;background:${b<20?'var(--bad)':b<40?'var(--warn)':'var(--ok)'}"></i></div>`:''}</div>
-        <div class="kv"><span>Signal Wi-Fi</span><b>${esc(rssiTxt(v.r))}</b></div>
-        <div class="kv"><span>Dernière mesure</span><b>${esc(ago(v.ts))}</b></div>
-      </div>
-      <div class="btns">
-        <button class="btn ${pri?'pri':''}" data-pri="${i}" ${pri||!s.e?'disabled':''}>${pri?'Sonde prioritaire':'Rendre prioritaire'}</button>
-        <button class="btn ghost" data-en="${i}">${s.e?'Désactiver':'Activer'}</button>
+        <div class="kv"><span>Batterie</span><b>${v.x?'USB':b!==null?b+' %':'--'}</b>${!v.x&&b!==null?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,b))}%;background:${b<20?'var(--bad)':b<40?'var(--warn)':'var(--ok)'}"></i></div>`:''}</div>
+        <div class="kv" title="${typeof v.r==='number'?v.r+' dBm':''}"><span>Wi-Fi</span><b>${esc(rssiTxt(v.r))}</b></div>
+        <div class="kv"><span>Mesure</span><b>${esc(agoS(v.ts))}</b></div>
       </div></div>`; }).join('') || '<div class="card note">Aucune sonde : ajoutez-en dans Réglages.</div>';
   const o=S.out||{};
   $('pacCard').innerHTML = `<div class="grid2" style="margin-top:0">
-    <div class="kv"><span>Contact thermostat</span><b style="color:${o.on?'var(--chaud)':'inherit'}">${o.on?'Fermé · demande':'Ouvert · repos'}</b></div>
-    <div class="kv"><span>Mode en cours</span><b>${esc(MODES[c.m]?.n||'--')}</b></div>
-    <div class="kv"><span>Température de référence</span><b>${f1(o.T)} °C</b></div>
-    <div class="kv"><span>Consigne active</span><b>${f1(o.sp)} °C</b></div>
-    <div class="kv"><span>Dernier changement</span><b>${esc(ago(o.sw))}</b></div>
-    <div class="kv"><span>Calcul sur</span><b>${c.src==='avg'?'Moyenne':'Prioritaire'}</b></div>
+    <div class="kv"><span>Contact</span><b style="color:${o.on?'var(--chaud)':'inherit'}">${o.on?'Fermé':'Ouvert'}</b></div>
+    <div class="kv"><span>Mode</span><b>${esc(MODES[c.m]?.n||'--')}</b></div>
+    <div class="kv"><span>Référence</span><b>${f1(o.T)} °C</b></div>
+    <div class="kv"><span>Consigne</span><b>${f1(o.sp)} °C</b></div>
+    <div class="kv"><span>Changement</span><b>${esc(agoS(o.sw))}</b></div>
+    <div class="kv"><span>Calcul</span><b>${c.src==='avg'?'Moyenne':'Prioritaire'}</b></div>
   </div>${!S.s.some((s,i)=>s&&s.e&&S.v[i]&&S.v[i].ts&&(t-S.v[i].ts)<c.to*60)?'<div class="warnbox">Aucune sonde active à jour : la PAC reste à l’arrêt par sécurité.</div>':''}`;
 }
 function tlHtml(str){
@@ -398,8 +399,8 @@ function renderModes(){
   if(!S) return;
   const c=S.cfg;
   $('modes').innerHTML = Object.entries(MODES).map(([k,m])=>`<button class="mode ${k==='auto'?'full':''} ${c.m===k?'sel':''}" style="--c:${m.c}" data-mode="${k}"><b>${m.n}</b><span>${m.d}${k==='vac'&&c.m==='vac'&&c.vu?' · retour '+new Date(c.vu*1000).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></button>`).join('');
-  $('sps').innerHTML = SP.map(([k,n,col])=>`<div class="card row"><div><b style="color:${col}">${n}</b></div><div class="step"><button data-st="${k}" data-d="-0.5" aria-label="Baisser ${n}">−</button><output id="o-${k}">${f1(c[k])} °C</output><button data-st="${k}" data-d="0.5" aria-label="Monter ${n}">+</button></div></div>`).join('');
-  $('o-h').textContent = f1(c.h)+' °C';
+  $('sps').innerHTML = SP.map(([k,n,col])=>`<div class="card"><b style="color:${col};font-size:14px">${n}</b><div class="step"><button data-st="${k}" data-d="-0.5" aria-label="Baisser ${n}">−</button><output id="o-${k}">${f1(c[k])}°</output><button data-st="${k}" data-d="0.5" aria-label="Monter ${n}">+</button></div></div>`).join('');
+  $('o-h').textContent = f1(c.h)+'°';
 }
 function renderReg(){
   if(S && (!sDraft || (!sDraft.dirty && !document.activeElement?.closest?.('#sEdit,#to')))) sDraft = {s:S.s.filter(Boolean).map(x=>({...x})), src:S.cfg.src, pr:S.cfg.pr, to:S.cfg.to, dirty:false};
