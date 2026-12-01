@@ -1,6 +1,6 @@
 {
-  "name": "PAC Maison",
-  "short_name": "PAC Maison",
+  "name": "Flo App · PAC Maison",
+  "short_name": "Flo App",
   "start_url": "./#ambiance",
   "scope": "./",
   "display": "standalone",
