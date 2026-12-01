@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e8512c">
+<title>PAC Maison</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: télécommande de chauffage domestique, directe et rassurante
+   IDEA: le cadran d'un thermostat mural, la couleur du bandeau = le mode en cours
+   PICTURE: grand bandeau avec la température de référence, la consigne et l'état de la PAC
+   COLOUR and TYPE: corail chaleur / indigo nuit / sarcelle vacances / ardoise arrêt ; Outfit
+   LAYOUT: une colonne mobile, barre d'onglets en bas, cartes pleine largeur */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111317);--sf:light-dark(#f3f3f5,#1b1e24);--sf2:light-dark(#e7e7eb,#262a32);
+--ink:light-dark(#15171c,#eef0f4);--mut:light-dark(#5d6270,#9aa1af);--line:light-dark(#dcdde2,#2e333c);
+--chaud:#e8512c;--nuit:#3d55c9;--vac:#0f8f80;--off:#4d5566;--ok:#1f9d55;--warn:#d98a00;--bad:#d23b3b;
+--mode:var(--chaud)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mode);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+/* hero */
+.hero{background:var(--mode);color:#fff;padding:18px 0 22px;transition:background .4s}
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border-radius:99px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#fff}
+.dot.live{animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.dot.live{animation:none}}
+.big{display:flex;align-items:flex-end;gap:14px;margin-top:14px;flex-wrap:wrap}
+.temp{font-size:clamp(64px,20vw,96px);font-weight:600;line-height:.9;letter-spacing:-.02em}
+.temp small{font-size:.38em;font-weight:500;margin-left:2px}
+.meta{padding-bottom:8px;font-size:15px}
+.meta b{font-size:20px;font-weight:600}
+.state{margin-top:14px;display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.16);border-radius:14px;padding:10px 12px;font-size:15px}
+.state .ico{width:34px;height:34px;flex:none}
+.flame{transform-origin:50% 90%}
+.on .flame{animation:flick 1.2s ease-in-out infinite}
+@keyframes flick{50%{transform:scale(.88)}}
+@media(prefers-reduced-motion:reduce){.on .flame{animation:none}}
+/* sections */
+h1{font-size:32px;line-height:1.05;margin:22px 0 4px;text-wrap:balance}
+h2{font-size:20px;margin:26px 0 10px}
+.lead{color:var(--mut);margin:0 0 14px}
+.card{background:var(--sf);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.kv{background:var(--bg);border-radius:10px;padding:8px 10px}
+.kv span{display:block;font-size:13px;color:var(--mut)}
+.kv b{font-weight:600;white-space:nowrap}
+.badge{font-size:13px;border-radius:99px;padding:2px 9px;background:var(--sf2);white-space:nowrap}
+.badge.pri{background:var(--mode);color:#fff}
+.badge.bad{background:var(--bad);color:#fff}
+.stemp{font-size:44px;font-weight:600;line-height:1;margin-top:8px}
+.stemp small{font-size:18px;color:var(--mut);font-weight:500}
+.bar{height:6px;background:var(--sf2);border-radius:9px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{min-height:44px;border:0;border-radius:12px;padding:0 14px;background:var(--sf2);font-weight:500}
+.btn.pri{background:var(--mode);color:#fff}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.inp{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px;width:100%}
+label.f{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+.seg{display:flex;background:var(--sf2);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;font-weight:500}
+.seg button.sel{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+/* programme */
+.week .day{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px;padding:6px 4px;border-radius:10px;border:0;background:transparent;width:100%;text-align:left}
+.week .day.sel{background:var(--sf2)}
+.tl{position:relative;height:22px;border-radius:6px;background:var(--off);overflow:hidden}
+.tl i{position:absolute;top:0;bottom:0}
+.ticks{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;font-size:13px;color:var(--mut);padding:0 4px}
+.ticks div{display:flex;justify-content:space-between}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 44px;gap:6px;align-items:center;margin-bottom:10px;background:var(--sf);border-radius:14px;padding:8px}
+.pl select{grid-column:1/4}
+.pl .x{min-height:44px;border:0;border-radius:10px;background:var(--sf2);font-size:20px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* modes */
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mode{border:2px solid transparent;border-radius:14px;background:var(--sf);padding:12px;text-align:left;min-height:84px}
+.mode b{display:block;font-size:17px}
+.mode span{font-size:14px;color:var(--mut)}
+.mode.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--bg))}
+.mode.full{grid-column:1/-1}
+.step{display:flex;align-items:center;gap:10px}
+.step button{width:48px;height:48px;border-radius:50%;border:0;background:var(--sf2);font-size:24px;font-weight:600}
+.step output{font-size:26px;font-weight:600;min-width:84px;text-align:center;white-space:nowrap}
+.sw{position:relative;width:52px;height:30px;flex:none}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer}
+.sw span{position:absolute;inset:0;background:var(--sf2);border-radius:99px;transition:.2s;pointer-events:none}
+.sw span::after{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw input:checked+span{background:var(--ok)}
+.sw input:checked+span::after{left:25px}
+.note{font-size:14px;color:var(--mut)}
+.warnbox{background:color-mix(in srgb,var(--warn) 16%,var(--bg));border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;color:var(--mut);text-decoration:none;font-size:13px;min-height:56px}
+nav a svg{width:24px;height:24px}
+nav a.sel{color:var(--mode);font-weight:600}
+.tab{display:none}.tab.sel{display:block}
+.savebar{position:sticky;bottom:92px;display:flex;gap:8px;margin-top:14px;background:var(--bg);padding:8px 0}
+.savebar .btn{flex:1}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<header class="hero" id="hero">
+  <div class="wrap">
+    <div class="top"><span><b>PAC Maison</b> · géothermie</span><span class="chip" id="conn"><i class="dot"></i><span>Démo</span></span></div>
+    <div class="big">
+      <div class="temp" id="hT">--<small>°C</small></div>
+      <div class="meta"><div>Consigne <b id="hSp">--</b></div><div id="hMode">--</div></div>
+    </div>
+    <div class="state" id="hState">
+      <svg class="ico" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="rgba(255,255,255,.2)"/><path class="flame" d="M17 7c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-3 1.6-4.6 3-6 .3 2 1.3 3 2.3 3.2C15.6 13 16 10 17 7z" fill="#fff"/></svg>
+      <div><b id="hRun">--</b><div class="note" style="color:rgba(255,255,255,.85)" id="hWhy">--</div></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- AMBIANCE -->
+  <section class="tab" id="t-ambiance">
+    <h1>Ambiance</h1>
+    <p class="lead">Mesures de chaque sonde et état du relais de la PAC.</p>
+    <div id="sensors"></div>
+    <h2>Pompe à chaleur</h2>
+    <div class="card" id="pacCard"></div>
+  </section>
+
+  <!-- PROGRAMME -->
+  <section class="tab" id="t-programme">
+    <h1>Programme horaire</h1>
+    <p class="lead">En mode Auto, la PAC suit ces plages. Touchez un jour pour le modifier.</p>
+    <div class="card">
+      <div class="week" id="week"></div>
+      <div class="ticks"><span></span><div><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div></div>
+      <div class="legend"><span><i style="background:var(--chaud)"></i>Chaud</span><span><i style="background:var(--nuit)"></i>Nuit</span><span><i style="background:var(--off)"></i>Arrêt</span></div>
+    </div>
+    <h2 id="dayTitle">Lundi</h2>
+    <div id="plages"></div>
+    <div class="btns" style="margin-top:0"><button class="btn" id="addPl">+ Ajouter une plage</button></div>
+    <label class="f" for="hp">En dehors des plages</label>
+    <select class="inp" id="hp"><option value="N">Nuit (température réduite)</option><option value="O">Arrêt (hors-gel seulement)</option><option value="C">Chaud</option></select>
+    <label class="f">Copier ce jour vers</label>
+    <div class="btns" style="margin-top:0"><button class="btn ghost" data-copy="0,1,2,3,4">Lun → Ven</button><button class="btn ghost" data-copy="5,6">Sam, Dim</button><button class="btn ghost" data-copy="0,1,2,3,4,5,6">Toute la semaine</button></div>
+    <div class="savebar" id="progBar" hidden><button class="btn ghost" id="progCancel">Annuler</button><button class="btn pri" id="progSave">Enregistrer le programme</button></div>
+  </section>
+
+  <!-- MODES -->
+  <section class="tab" id="t-modes">
+    <h1>Modes et températures</h1>
+    <p class="lead">Choisissez comment la PAC fonctionne et réglez la température de chaque mode.</p>
+    <div class="modes" id="modes"></div>
+    <div class="card" id="vacPanel" hidden style="margin-top:10px">
+      <label class="f" for="vacEnd" style="margin-top:0">Date et heure de retour (facultatif)</label>
+      <input class="inp" type="datetime-local" id="vacEnd">
+      <p class="note">À cette date, la PAC repasse automatiquement en mode Auto.</p>
+      <button class="btn pri" id="vacGo" style="width:100%">Activer le mode Vacances</button>
+    </div>
+    <h2>Températures de consigne</h2>
+    <div id="sps"></div>
+    <h2>Écart de régulation</h2>
+    <div class="card">
+      <div class="row"><div><b>Écart</b><div class="note">La PAC démarre sous (consigne − écart) et s'arrête à la consigne.</div></div></div>
+      <div class="step" style="margin-top:10px"><button data-st="h" data-d="-0.1" aria-label="Diminuer l'écart">−</button><output id="o-h">--</output><button data-st="h" data-d="0.1" aria-label="Augmenter l'écart">+</button></div>
+    </div>
+  </section>
+
+  <!-- REGLAGES -->
+  <section class="tab" id="t-reglages">
+    <h1>Réglages</h1>
+    <h2>Sondes</h2>
+    <div id="sEdit"></div>
+    <div class="btns" style="margin-top:0"><button class="btn" id="sAdd">+ Ajouter une sonde</button></div>
+    <label class="f">Température utilisée pour réguler</label>
+    <div class="seg" id="srcSeg"><button data-v="p">Sonde prioritaire</button><button data-v="avg">Moyenne des sondes actives</button></div>
+    <label class="f" for="to">Sonde considérée muette après (minutes)</label>
+    <input class="inp" type="number" id="to" min="15" max="720" step="15">
+    <div class="savebar" id="sBar" hidden><button class="btn ghost" id="sCancel">Annuler</button><button class="btn pri" id="sSave">Enregistrer les sondes</button></div>
+
+    <h2>Connexion</h2>
+    <div class="seg" id="modeSeg"><button data-v="demo">Démo</button><button data-v="live">Ma PAC</button></div>
+    <div id="liveForm">
+      <label class="f" for="cUrl">Adresse du serveur MQTT (wss://…)</label>
+      <input class="inp" id="cUrl" placeholder="wss://xxxx.s1.eu.hivemq.cloud:8884/mqtt" autocomplete="off">
+      <label class="f" for="cUser">Identifiant</label>
+      <input class="inp" id="cUser" autocomplete="username">
+      <label class="f" for="cPass">Mot de passe</label>
+      <input class="inp" id="cPass" type="password" autocomplete="current-password">
+      <label class="f" for="cPfx">Préfixe du relais</label>
+      <input class="inp" id="cPfx" value="flo-pac">
+      <div class="btns"><button class="btn pri" id="cGo">Se connecter</button></div>
+      <p class="note" id="cMsg"></p>
+    </div>
+  </section>
+</main>
+
+<nav id="nav">
+  <a href="#ambiance" data-t="ambiance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg>Ambiance</a>
+  <a href="#programme" data-t="programme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Programme</a>
+  <a href="#modes" data-t="modes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Modes</a>
+  <a href="#reglages" data-t="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</a>
+</nav>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const DS = ['L','M','M','J','V','S','D'];
+const MODES = {
+  auto:{n:'Auto',d:'Suit le programme horaire',c:'var(--chaud)'},
+  chaud:{n:'Chaud',d:'Consigne confort en permanence',c:'var(--chaud)'},
+  nuit:{n:'Nuit',d:'Température réduite en permanence',c:'var(--nuit)'},
+  vac:{n:'Vacances',d:'Absence, température basse',c:'var(--vac)'},
+  off:{n:'Arrêt',d:'Hors-gel seulement',c:'var(--off)'}
+};
+const EFFC = {chaud:'var(--chaud)',nuit:'var(--nuit)',vac:'var(--vac)',off:'var(--off)'};
+const SP = [['sc','Chaud','var(--chaud)',15,26],['sn','Nuit','var(--nuit)',12,24],['sv','Vacances','var(--vac)',8,20],['sf','Hors-gel (Arrêt)','var(--off)',5,12]];
+const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let S = null;               // dernier état reçu
+let conn = Object.assign({mode:'demo',url:'',user:'',pass:'',pfx:'flo-pac'}, store.get('pacConn') || {});
+let client = null, linkOk = false;
+let selDay = (new Date().getDay() + 6) % 7;
+let progDraft = null, sDraft = null;
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
+const nowS = () => Math.floor(Date.now()/1000);
+const ago = ts => { if(!ts) return 'jamais'; const m=Math.round((nowS()-ts)/60); return m<1?'à l’instant':m<60?`il y a ${m} min`:`il y a ${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`; };
+const f1 = v => typeof v==='number' ? v.toFixed(1).replace('.',',') : '--';
+const parseDay = str => (str||'').split(';').filter(x=>x.length>=10).map(x=>({a:x.slice(0,2)+':'+x.slice(2,4),b:x.slice(5,7)+':'+x.slice(7,9),m:x[9]}));
+const fmtDay = arr => arr.slice().sort((p,q)=>p.a.localeCompare(q.a)).map(p=>p.a.replace(':','')+'-'+p.b.replace(':','')+p.m).join(';');
+const toMin = t => +t.slice(0,2)*60 + +t.slice(3,5);
+
+/* ---------- Logique de régulation (identique au script du relais) ---------- */
+function regulate(st, t){
+  const c = st.cfg, d = new Date(t*1000), day=(d.getDay()+6)%7, min=d.getHours()*60+d.getMinutes();
+  if(c.m==='vac' && c.vu && t>c.vu){ c.m='auto'; c.vu=0; }
+  let eff = c.m;
+  if(c.m==='auto'){
+    let l = c.hp;
+    for(const p of parseDay(st.d[day])){ const a=toMin(p.a), b=toMin(p.b); if(a<b ? (min>=a&&min<b) : (min>=a||min<b)){ l=p.m; break; } }
+    eff = l==='C'?'chaud':l==='O'?'off':'nuit';
+  }
+  const sp = {chaud:c.sc,nuit:c.sn,vac:c.sv,off:c.sf}[eff];
+  const fresh = i => st.s[i] && st.s[i].e && st.v[i] && st.v[i].ts && (t-st.v[i].ts) < c.to*60;
+  let T=null, fb=false;
+  if(c.src==='avg'){ const l=st.s.map((_,i)=>i).filter(fresh); if(l.length) T=Math.round(l.reduce((a,i)=>a+st.v[i].t,0)/l.length*10)/10; }
+  else if(fresh(c.pr)) T=st.v[c.pr].t;
+  else { const i=st.s.findIndex((_,i)=>fresh(i)); if(i>=0){T=st.v[i].t; fb=true;} }
+  let on = st.out.on, why;
+  if(T===null){ on=false; why='aucune sonde à jour'; }
+  else if(T < sp - c.h){ on=true; why='sous la consigne'; }
+  else if(T >= sp){ on=false; why='consigne atteinte'; }
+  else why = on ? 'montée en température' : 'dans l’écart';
+  if(on!==st.out.on) st.out.sw=t;
+  st.out = {on, eff, sp, T, fb, why, sw:st.out.sw};
+}
+
+/* ---------- Démo : maison simulée ---------- */
+const demo = {
+  cfg:{m:'auto',sc:20.5,sn:18,sv:14,sf:7,h:0.3,hp:'N',src:'p',pr:0,to:180,vu:0},
+  s:[{n:'Séjour',p:'shellyhtg3-sejour',e:1},{n:'Chambre',p:'shellyhtg3-chambre',e:1}],
+  d:['0600-0830C;1700-2230C','0600-0830C;1700-2230C','0600-0830C;1700-2230C','0600-0830C;1700-2230C','0600-0830C;1700-2300C','0730-2300C','0730-2230C'],
+  v:[{t:19.6,h:48,b:87,x:0,r:-58,ts:nowS()},{t:18.4,h:53,b:64,x:0,r:-71,ts:nowS()}],
+  out:{on:false,sw:nowS()-1500}
+};
+regulate(demo, nowS());
+function demoTick(){
+  const t=nowS();
+  demo.v.forEach((v,i)=>{ v.t = Math.round((v.t + (demo.out.on ? .04 : -.025) + (Math.random()-.5)*.03)*100)/100; v.h=Math.max(35,Math.min(65,v.h+(Math.random()-.5)*.4)); v.h=Math.round(v.h); v.ts=t; });
+  regulate(demo,t); S=JSON.parse(JSON.stringify(demo)); render();
+}
+function demoCmd(c){
+  if(c.cfg) Object.assign(demo.cfg,c.cfg);
+  if(c.s){ demo.s=c.s.filter(Boolean).map(x=>({n:x.n,p:x.p,e:x.e?1:0})); demo.v=demo.s.map((_,i)=>demo.v[i]||{t:19,h:50,b:100,x:1,r:-62,ts:nowS()}); }
+  if(c.d) demo.d=c.d.slice();
+  regulate(demo,nowS()); S=JSON.parse(JSON.stringify(demo)); render();
+}
+
+/* ---------- Connexion réelle (MQTT) ---------- */
+function setConn(txt, live){ $('conn').innerHTML = `<i class="dot ${live?'live':''}"></i><span>${esc(txt)}</span>`; }
+function send(c){
+  if(conn.mode==='demo'){ demoCmd(c); toast('Réglage appliqué (démo)'); return; }
+  if(!client || !linkOk){ toast('Pas de connexion au relais'); return; }
+  client.publish(conn.pfx+'/cmd', JSON.stringify(c), {qos:1});
+  toast('Envoyé au relais');
+}
+function loadMqtt(){ return window.mqtt ? Promise.resolve() : new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
+let demoTimer=null;
+async function start(){
+  if(client){ try{client.end(true)}catch(e){} client=null; linkOk=false; }
+  clearInterval(demoTimer);
+  if(conn.mode==='demo'){ setConn('Démo',true); demoTick(); demoTimer=setInterval(demoTick,3000); return; }
+  S=null; render(); setConn('Connexion…',false); $('cMsg').textContent='';
+  if(!conn.url){ setConn('Non configuré',false); $('cMsg').textContent='Renseignez l’adresse du serveur MQTT ci-dessus.'; return; }
+  try{ await loadMqtt(); }catch(e){ setConn('Hors ligne',false); $('cMsg').textContent='Bibliothèque MQTT introuvable : ouvrez la version hébergée de l’appli.'; return; }
+  try{
+    client = mqtt.connect(conn.url,{username:conn.user,password:conn.pass,clientId:'pac-app-'+Math.random().toString(16).slice(2,10),reconnectPeriod:5000,connectTimeout:8000});
+  }catch(e){ setConn('Erreur',false); $('cMsg').textContent='Adresse invalide.'; return; }
+  client.on('connect',()=>{ linkOk=true; setConn('Connecté',true); $('cMsg').textContent='Connecté au serveur. En attente de l’état du relais…'; client.subscribe(conn.pfx+'/state',{qos:1}); });
+  client.on('message',(tp,msg)=>{ try{ S=JSON.parse(msg.toString()); $('cMsg').textContent='Relais en ligne.'; render(); }catch(e){} });
+  client.on('close',()=>{ linkOk=false; setConn('Hors ligne',false); });
+  client.on('error',e=>{ $('cMsg').textContent='Erreur : '+(e&&e.message||'connexion refusée')+'. Ici, dans Claude, les connexions externes sont bloquées : utilisez la version hébergée.'; });
+}
+
+/* ---------- Rendu ---------- */
+function render(){
+  renderHero(); renderAmb(); renderProg(); renderModes(); renderReg();
+}
+function renderHero(){
+  if(!S){ $('hT').innerHTML='--<small>°C</small>'; $('hSp').textContent='--'; $('hMode').textContent='En attente du relais'; $('hRun').textContent='Pas encore de données'; $('hWhy').textContent=''; document.documentElement.style.setProperty('--mode','var(--off)'); return; }
+  const o=S.out||{}, c=S.cfg;
+  document.documentElement.style.setProperty('--mode', EFFC[o.eff]||'var(--chaud)');
+  $('hT').innerHTML = `${f1(o.T)}<small>°C</small>`;
+  $('hSp').textContent = f1(o.sp)+' °C';
+  const eff = {chaud:'Chaud',nuit:'Nuit',vac:'Vacances',off:'Arrêt (hors-gel)'}[o.eff]||'--';
+  $('hMode').textContent = c.m==='auto' ? `Auto · plage ${eff}` : `Mode ${eff}`;
+  $('hState').classList.toggle('on', !!o.on);
+  $('hRun').textContent = o.on ? 'La PAC chauffe' : 'La PAC est au repos';
+  $('hWhy').textContent = (o.why||'') + (o.fb ? ' · sonde de secours utilisée' : '');
+}
+function rssiTxt(r){ if(typeof r!=='number') return '--'; return (r>-60?'Excellent':r>-70?'Bon':r>-80?'Faible':'Très faible')+` (${r} dBm)`; }
+function renderAmb(){
+  if(!S){ $('sensors').innerHTML='<div class="card note">Aucune donnée reçue pour le moment.</div>'; $('pacCard').innerHTML=''; return; }
+  const c=S.cfg, t=nowS();
+  $('sensors').innerHTML = S.s.map((s,i)=>{ if(!s) return '';
+    const v=S.v[i]||{}, mute=!v.ts||(t-v.ts)>c.to*60, pri=c.src==='p'&&c.pr===i;
+    const b=typeof v.b==='number'?v.b:null;
+    return `<div class="card">
+      <div class="row"><b style="font-size:18px">${esc(s.n)}</b><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${pri?'<span class="badge pri">Prioritaire</span>':''}${!s.e?'<span class="badge">Désactivée</span>':''}${mute?'<span class="badge bad">Muette</span>':''}</span></div>
+      <div class="stemp">${f1(v.t)}<small> °C</small></div>
+      <div class="grid2">
+        <div class="kv"><span>Humidité</span><b>${typeof v.h==='number'?Math.round(v.h)+' %':'--'}</b></div>
+        <div class="kv"><span>Batterie</span><b>${v.x?'Secteur (USB)':b!==null?b+' %':'--'}</b>${!v.x&&b!==null?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,b))}%;background:${b<20?'var(--bad)':b<40?'var(--warn)':'var(--ok)'}"></i></div>`:''}</div>
+        <div class="kv"><span>Signal Wi-Fi</span><b>${esc(rssiTxt(v.r))}</b></div>
+        <div class="kv"><span>Dernière mesure</span><b>${esc(ago(v.ts))}</b></div>
+      </div>
+      <div class="btns">
+        <button class="btn ${pri?'pri':''}" data-pri="${i}" ${pri||!s.e?'disabled':''}>${pri?'Sonde prioritaire':'Rendre prioritaire'}</button>
+        <button class="btn ghost" data-en="${i}">${s.e?'Désactiver':'Activer'}</button>
+      </div></div>`; }).join('') || '<div class="card note">Aucune sonde : ajoutez-en dans Réglages.</div>';
+  const o=S.out||{};
+  $('pacCard').innerHTML = `<div class="grid2" style="margin-top:0">
+    <div class="kv"><span>Contact thermostat</span><b style="color:${o.on?'var(--chaud)':'inherit'}">${o.on?'Fermé · demande':'Ouvert · repos'}</b></div>
+    <div class="kv"><span>Mode en cours</span><b>${esc(MODES[c.m]?.n||'--')}</b></div>
+    <div class="kv"><span>Température de référence</span><b>${f1(o.T)} °C</b></div>
+    <div class="kv"><span>Consigne active</span><b>${f1(o.sp)} °C</b></div>
+    <div class="kv"><span>Dernier changement</span><b>${esc(ago(o.sw))}</b></div>
+    <div class="kv"><span>Calcul sur</span><b>${c.src==='avg'?'Moyenne':'Prioritaire'}</b></div>
+  </div>${!S.s.some((s,i)=>s&&s.e&&S.v[i]&&S.v[i].ts&&(t-S.v[i].ts)<c.to*60)?'<div class="warnbox">Aucune sonde active à jour : la PAC reste à l’arrêt par sécurité.</div>':''}`;
+}
+function tlHtml(str){
+  return parseDay(str).map(p=>{ const a=toMin(p.a), b=toMin(p.b), col=p.m==='C'?'var(--chaud)':p.m==='N'?'var(--nuit)':'var(--off)';
+    const seg=(x,y)=>`<i style="left:${x/14.4}%;width:${(y-x)/14.4}%;background:${col}"></i>`;
+    return a<b?seg(a,b):seg(a,1440)+seg(0,b); }).join('');
+}
+function renderProg(){
+  if(!S) return;
+  if(!progDraft || !progDraft.dirty) progDraft = {d:S.d.slice(), hp:S.cfg.hp, dirty:false};
+  const base = {N:'var(--nuit)',O:'var(--off)',C:'var(--chaud)'}[progDraft.hp];
+  $('week').innerHTML = progDraft.d.map((s,i)=>`<button class="day ${i===selDay?'sel':''}" data-day="${i}" aria-label="${DAYS[i]}"><b>${DS[i]}</b><div class="tl" style="background:${base}">${tlHtml(s)}</div></button>`).join('');
+  $('dayTitle').textContent = DAYS[selDay];
+  const pl = parseDay(progDraft.d[selDay]);
+  $('plages').innerHTML = pl.length ? pl.map((p,k)=>`<div class="pl">
+      <input class="inp" type="time" value="${p.a}" data-pk="${k}" data-f="a" aria-label="Début">
+      <span>→</span>
+      <input class="inp" type="time" value="${p.b}" data-pk="${k}" data-f="b" aria-label="Fin">
+      <select class="inp" data-pk="${k}" data-f="m" aria-label="Mode"><option value="C" ${p.m==='C'?'selected':''}>Chaud</option><option value="N" ${p.m==='N'?'selected':''}>Nuit</option><option value="O" ${p.m==='O'?'selected':''}>Arrêt</option></select>
+      <button class="x" data-del="${k}" aria-label="Supprimer la plage">×</button></div>`).join('')
+    : '<p class="note">Aucune plage ce jour : la PAC reste en mode « hors plage » toute la journée.</p>';
+  $('hp').value = progDraft.hp;
+  $('progBar').hidden = !progDraft.dirty;
+}
+function renderModes(){
+  if(!S) return;
+  const c=S.cfg;
+  $('modes').innerHTML = Object.entries(MODES).map(([k,m])=>`<button class="mode ${k==='auto'?'full':''} ${c.m===k?'sel':''}" style="--c:${m.c}" data-mode="${k}"><b>${m.n}</b><span>${m.d}${k==='vac'&&c.m==='vac'&&c.vu?' · retour '+new Date(c.vu*1000).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></button>`).join('');
+  $('sps').innerHTML = SP.map(([k,n,col])=>`<div class="card row"><div><b style="color:${col}">${n}</b></div><div class="step"><button data-st="${k}" data-d="-0.5" aria-label="Baisser ${n}">−</button><output id="o-${k}">${f1(c[k])} °C</output><button data-st="${k}" data-d="0.5" aria-label="Monter ${n}">+</button></div></div>`).join('');
+  $('o-h').textContent = f1(c.h)+' °C';
+}
+function renderReg(){
+  if(S && (!sDraft || (!sDraft.dirty && !document.activeElement?.closest?.('#sEdit,#to')))) sDraft = {s:S.s.filter(Boolean).map(x=>({...x})), src:S.cfg.src, pr:S.cfg.pr, to:S.cfg.to, dirty:false};
+  if(sDraft){
+    $('sEdit').innerHTML = sDraft.s.map((s,i)=>`<div class="card">
+      <div class="row"><b>Sonde ${i+1}</b><span style="display:flex;align-items:center;gap:8px"><span class="note">Active</span><label class="sw"><input type="checkbox" data-se="${i}" ${s.e?'checked':''} aria-label="Sonde active"><span></span></label></span></div>
+      <label class="f" for="sn${i}">Nom de la pièce</label><input class="inp" id="sn${i}" data-sf="n" data-si="${i}" value="${esc(s.n)}">
+      <label class="f" for="sp${i}">Identifiant MQTT de la sonde</label><input class="inp" id="sp${i}" data-sf="p" data-si="${i}" value="${esc(s.p)}" placeholder="shellyhtg3-xxxxxxxxxxxx" autocapitalize="off">
+      <div class="btns"><button class="btn ${sDraft.pr===i?'pri':''}" data-spr="${i}">${sDraft.pr===i?'Prioritaire':'Rendre prioritaire'}</button><button class="btn ghost" data-sdel="${i}">Retirer</button></div></div>`).join('');
+    $('sAdd').disabled = sDraft.s.length>=4;
+    [...$('srcSeg').children].forEach(b=>b.classList.toggle('sel',b.dataset.v===sDraft.src));
+    if(document.activeElement!==$('to')) $('to').value = sDraft.to;
+    $('sBar').hidden = !sDraft.dirty;
+  }
+  [...$('modeSeg').children].forEach(b=>b.classList.toggle('sel',b.dataset.v===conn.mode));
+  $('liveForm').hidden = conn.mode!=='live';
+}
+
+/* ---------- Actions ---------- */
+document.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  const d = b.dataset;
+  if(d.pri!==undefined){ send({cfg:{pr:+d.pri,src:'p'}}); sDraft=null; }
+  else if(d.en!==undefined){ const s=S.s.map(x=>x&&{...x}); s[+d.en].e = s[+d.en].e?0:1; send({s}); sDraft=null; }
+  else if(d.day!==undefined){ selDay=+d.day; renderProg(); }
+  else if(d.del!==undefined){ const pl=parseDay(progDraft.d[selDay]); pl.splice(+d.del,1); progDraft.d[selDay]=fmtDay(pl); progDraft.dirty=true; renderProg(); }
+  else if(b.id==='addPl'){ const pl=parseDay(progDraft.d[selDay]); const last=pl.length?pl[pl.length-1].b:'06:00'; pl.push({a:last,b:last<'22:00'?'22:00':'23:30',m:'C'}); progDraft.d[selDay]=fmtDay(pl); progDraft.dirty=true; renderProg(); }
+  else if(d.copy){ d.copy.split(',').forEach(i=>progDraft.d[+i]=progDraft.d[selDay]); progDraft.dirty=true; renderProg(); toast('Plages copiées : pensez à enregistrer'); }
+  else if(b.id==='progSave'){ send({d:progDraft.d, cfg:{hp:progDraft.hp}}); progDraft=null; renderProg(); }
+  else if(b.id==='progCancel'){ progDraft=null; renderProg(); }
+  else if(d.mode){ if(d.mode==='vac'){ $('vacPanel').hidden=false; $('vacPanel').scrollIntoView({behavior:'smooth',block:'nearest'}); } else { $('vacPanel').hidden=true; send({cfg:{m:d.mode,vu:0}}); } }
+  else if(b.id==='vacGo'){ const v=$('vacEnd').value; const vu=v?Math.floor(new Date(v).getTime()/1000):0; if(vu && vu<nowS()){ toast('La date de retour est déjà passée'); return; } send({cfg:{m:'vac',vu}}); $('vacPanel').hidden=true; }
+  else if(d.st){ const k=d.st, def=SP.find(x=>x[0]===k)||['h','',0,0.1,1.5]; const c=S.cfg; let v=Math.round((c[k]+ +d.d)*10)/10; v=Math.max(def[3],Math.min(def[4],v)); c[k]=v; if(conn.mode==='demo') demo.cfg[k]=v; renderModes(); clearTimeout(send.t); send.t=setTimeout(()=>send({cfg:{[k]:S.cfg[k]}}),700); }
+  else if(d.spr!==undefined){ sDraft.pr=+d.spr; sDraft.dirty=true; renderReg(); }
+  else if(d.sdel!==undefined){ const i=+d.sdel; sDraft.s.splice(i,1); if(sDraft.pr>=sDraft.s.length) sDraft.pr=0; else if(sDraft.pr>i) sDraft.pr--; sDraft.dirty=true; renderReg(); }
+  else if(b.id==='sAdd'){ sDraft.s.push({n:'Pièce '+(sDraft.s.length+1),p:'',e:1}); sDraft.dirty=true; renderReg(); }
+  else if(d.v && b.parentElement.id==='srcSeg'){ sDraft.src=d.v; sDraft.dirty=true; renderReg(); }
+  else if(b.id==='sSave'){ const to=Math.max(15,Math.min(720,+$('to').value||180)); send({s:sDraft.s, cfg:{src:sDraft.src, pr:sDraft.pr, to}}); sDraft=null; renderReg(); }
+  else if(b.id==='sCancel'){ sDraft=null; renderReg(); }
+  else if(d.v && b.parentElement.id==='modeSeg'){ conn.mode=d.v; store.set('pacConn',conn); progDraft=null; sDraft=null; renderReg(); start(); }
+  else if(b.id==='cGo'){ conn.url=$('cUrl').value.trim(); conn.user=$('cUser').value.trim(); conn.pass=$('cPass').value; conn.pfx=$('cPfx').value.trim()||'flo-pac'; store.set('pacConn',conn); progDraft=null; sDraft=null; start(); }
+});
+document.addEventListener('change', e=>{
+  const t=e.target, d=t.dataset;
+  if(d.pk!==undefined){ const pl=parseDay(progDraft.d[selDay]); pl[+d.pk][d.f]=t.value; if(d.f!=='m' && pl[+d.pk].a===pl[+d.pk].b){ toast('Début et fin identiques'); } progDraft.d[selDay]=fmtDay(pl); progDraft.dirty=true; renderProg(); }
+  else if(t.id==='hp'){ progDraft.hp=t.value; progDraft.dirty=true; renderProg(); }
+  else if(d.se!==undefined){ sDraft.s[+d.se].e=t.checked?1:0; sDraft.dirty=true; renderReg(); }
+  else if(t.id==='to'){ sDraft.to=+t.value; sDraft.dirty=true; renderReg(); }
+});
+document.addEventListener('input', e=>{ const d=e.target.dataset; if(d.sf){ sDraft.s[+d.si][d.sf]=e.target.value; sDraft.dirty=true; $('sBar').hidden=false; } });
+
+/* ---------- Onglets ---------- */
+function route(){
+  const t = ['ambiance','programme','modes','reglages'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ambiance';
+  document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('sel', s.id==='t-'+t));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('sel', a.dataset.t===t));
+}
+addEventListener('hashchange', ()=>{ route(); scrollTo(0,0); });
+route();
+$('cUrl').value=conn.url; $('cUser').value=conn.user; $('cPass').value=conn.pass; $('cPfx').value=conn.pfx;
+setInterval(()=>{ if(S && conn.mode==='live'){ renderAmb(); } }, 30000);
+start();
+try{ if('serviceWorker' in navigator && location.protocol==='https:' && !location.hostname.endsWith('claude.ai') && !location.hostname.includes('claudeusercontent')) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
+}
+</script>
+</body>
+</html>
