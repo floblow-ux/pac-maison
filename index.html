@@ -316,7 +316,7 @@ function send(c){
 }
 function loadMqtt(){ return window.mqtt ? Promise.resolve() : new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
 let demoTimer=null; const diagLog=[];
-function logDiag(tp,txt){ if(tp===conn.pfx+'/cmd') return; diagLog.unshift({t:new Date().toLocaleTimeString('fr-FR'),tp,txt:txt.length>160?txt.slice(0,160)+'…':txt}); diagLog.length=Math.min(diagLog.length,40);
+function logDiag(tp,txt){ diagLog.unshift({t:new Date().toLocaleTimeString('fr-FR'),tp,txt:txt.length>160?txt.slice(0,160)+'…':txt}); diagLog.length=Math.min(diagLog.length,40);
   $('diag').innerHTML=diagLog.map(d=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)"><b>${esc(d.t)} · ${esc(d.tp)}</b><br><span class="note">${esc(d.txt)}</span></div>`).join(''); }
 async function start(){
   if(client){ try{client.end(true)}catch(e){} client=null; linkOk=false; }
