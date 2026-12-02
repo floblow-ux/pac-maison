@@ -24,6 +24,7 @@ var ST = {
   out: { on: false, eff: "", sp: null, T: null, why: "démarrage", sw: 0, fb: false }
 };
 var subs = [];
+var CFG_KEYS = ["m", "sc", "sn", "sv", "sf", "h", "hp", "src", "pr", "to", "vu"];
 var lastPub = "";
 
 function now() {
@@ -32,12 +33,14 @@ function now() {
 }
 
 // ---------- Mémoire (KVS), écritures en file ----------
-var Q = [], busy = false;
+// NB : le moteur JS du Shelly n'a pas shift/pop/splice/substr -> on s'en passe.
+var Q = [], qi = 0, busy = false;
 function save(k, v) { Q.push([k, v]); pump(); }
 function pump() {
-  if (busy || Q.length === 0) return;
+  if (busy) return;
+  if (qi >= Q.length) { Q = []; qi = 0; return; }
   busy = true;
-  var it = Q.shift();
+  var it = Q[qi]; qi++;
   Shelly.call("KVS.Set", { key: it[0], value: it[1] }, function () { busy = false; pump(); });
 }
 function saveCfg() { save("pac_cfg", JSON.stringify(ST.cfg)); }
@@ -57,11 +60,11 @@ function apply(k, val) {
   try {
     if (k === "pac_cfg") {
       var c = JSON.parse(val);
-      for (var key in c) ST.cfg[key] = c[key];
-    } else if (k.substr(0, 5) === "pac_s") {
-      if (val.length > 2) ST.s[+k.substr(5)] = JSON.parse(val);
-    } else if (k.substr(0, 5) === "pac_d") {
-      ST.d[+k.substr(5)] = val;
+      for (var j = 0; j < CFG_KEYS.length; j++) if (c[CFG_KEYS[j]] !== undefined) ST.cfg[CFG_KEYS[j]] = c[CFG_KEYS[j]];
+    } else if (k.slice(0, 5) === "pac_s") {
+      if (val.length > 2) ST.s[+k.slice(5)] = JSON.parse(val);
+    } else if (k.slice(0, 5) === "pac_d") {
+      ST.d[+k.slice(5)] = val;
     }
   } catch (e) { print("KVS illisible " + k); }
 }
@@ -86,10 +89,10 @@ function schedLetter(day, min) {
   for (var i = 0; i < pl.length; i++) {
     var x = pl[i];
     if (x.length < 10) continue;
-    var a = (+x.substr(0, 2)) * 60 + (+x.substr(2, 2));
-    var b = (+x.substr(5, 2)) * 60 + (+x.substr(7, 2));
+    var a = (+x.slice(0, 2)) * 60 + (+x.slice(2, 4));
+    var b = (+x.slice(5, 7)) * 60 + (+x.slice(7, 9));
     var inside = a < b ? (min >= a && min < b) : (min >= a || min < b);
-    if (inside) return x.substr(9, 1);
+    if (inside) return x.slice(9, 10);
   }
   return ST.cfg.hp;
 }
@@ -206,7 +209,6 @@ HTTPServer.registerEndpoint("sonde", function (req, res) {
 });
 
 // ---------- Commandes venant de l'appli ----------
-var CFG_KEYS = ["m", "sc", "sn", "sv", "sf", "h", "hp", "src", "pr", "to", "vu"];
 function onCmd(topic, msg) {
   var c, i;
   try { c = JSON.parse(msg); } catch (e) { return; }
@@ -218,12 +220,12 @@ function onCmd(topic, msg) {
     saveCfg();
   }
   if (c.s) {
-    ST.s = [];
+    var ns = [];
     for (i = 0; i < 4; i++) {
-      ST.s[i] = c.s[i] ? { n: c.s[i].n, p: c.s[i].p, e: c.s[i].e ? 1 : 0 } : null;
-      saveSensor(i);
+      if (c.s[i]) ns.push({ n: c.s[i].n, p: c.s[i].p, e: c.s[i].e ? 1 : 0 });
     }
-    while (ST.s.length && !ST.s[ST.s.length - 1]) ST.s.pop();
+    ST.s = ns;
+    for (i = 0; i < 4; i++) saveSensor(i);
     ST.v = [];
     resubscribe();
   }
