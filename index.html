@@ -244,7 +244,7 @@ const SP = [['sc','Chaud','var(--chaud)',15,26],['sn','Nuit','var(--nuit)',12,24
 const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 let S = null;               // dernier état reçu
-let conn = Object.assign({mode:'demo',url:'',user:'',pass:'',pfx:'flo-pac'}, store.get('pacConn') || {});
+let conn = Object.assign({mode:'demo',url:'wss://sef69941.ala.us-east-1.emqxsl.com:8084/mqtt',user:'',pass:'',pfx:'flo-pac'}, store.get('pacConn') || {});
 let client = null, linkOk = false;
 let selDay = (new Date().getDay() + 6) % 7;
 let progDraft = null, sDraft = null;

@@ -27,7 +27,7 @@ Relais Shelly 1 Gen3 ────┘
 3. Noter l'adresse du déploiement (Overview). Port appareils **8883** (mqtts), port appli **8084** (wss).
 
 ## 4. MQTT sur chaque Shelly (page web http://IP_DU_SHELLY → Settings → MQTT)
-- Enable MQTT, serveur `ADRESSE_EMQX:8883`, SSL : TLS par défaut (sinon « TLS no validation »), identifiant/mot de passe EMQX.
+- Enable MQTT, serveur `sef69941.ala.us-east-1.emqxsl.com:8883`, SSL : TLS par défaut (sinon « TLS no validation »), identifiant/mot de passe EMQX.
 - Cocher **Generic status update over MQTT** (indispensable pour les sondes) et **RPC status notifications**.
 - **Préfixe MQTT** : noter celui de chaque sonde (ex. `ht-sejour`, `ht-chambre`) : il se saisit dans l'appli, onglet Réglages.
 
@@ -39,7 +39,7 @@ Secours local (facultatif, fonctionne sans Internet) : dans chaque sonde, action
 
 ## 6. Appli
 Ouvrir l'adresse GitHub Pages sur le téléphone → menu du navigateur → **Ajouter à l'écran d'accueil**.
-Réglages → Connexion → « Ma PAC » : `wss://ADRESSE_EMQX:8084/mqtt`, identifiant, mot de passe, préfixe `flo-pac`.
+Réglages → Connexion → « Ma PAC » : `wss://sef69941.ala.us-east-1.emqxsl.com:8084/mqtt`, identifiant, mot de passe, préfixe `flo-pac`.
 Puis Réglages → Sondes : saisir les préfixes MQTT des sondes et enregistrer.
 
 ## Sécurité de fonctionnement
