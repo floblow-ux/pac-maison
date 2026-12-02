@@ -214,6 +214,9 @@ nav a.sel{color:var(--mode);font-weight:600}
       <input class="inp" id="cPfx" value="flo-pac">
       <div class="btns"><button class="btn pri" id="cGo">Se connecter</button></div>
       <p class="note" id="cMsg"></p>
+      <h2>Diagnostic</h2>
+      <p class="note">Derniers messages reçus du serveur (sondes et relais). Appuyez sur le bouton d'une sonde : ses messages doivent apparaître ici.</p>
+      <div class="card" id="diag" style="font-size:12px;line-height:1.35;word-break:break-all;max-height:320px;overflow:auto"><span class="note">Aucun message pour l'instant.</span></div>
     </div>
   </section>
 </main>
@@ -312,7 +315,9 @@ function send(c){
   toast('Envoyé au relais');
 }
 function loadMqtt(){ return window.mqtt ? Promise.resolve() : new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
-let demoTimer=null;
+let demoTimer=null; const diagLog=[];
+function logDiag(tp,txt){ if(tp===conn.pfx+'/cmd') return; diagLog.unshift({t:new Date().toLocaleTimeString('fr-FR'),tp,txt:txt.length>160?txt.slice(0,160)+'…':txt}); diagLog.length=Math.min(diagLog.length,40);
+  $('diag').innerHTML=diagLog.map(d=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)"><b>${esc(d.t)} · ${esc(d.tp)}</b><br><span class="note">${esc(d.txt)}</span></div>`).join(''); }
 async function start(){
   if(client){ try{client.end(true)}catch(e){} client=null; linkOk=false; }
   clearInterval(demoTimer);
@@ -323,8 +328,8 @@ async function start(){
   try{
     client = mqtt.connect(conn.url,{username:conn.user,password:conn.pass,clientId:'pac-app-'+Math.random().toString(16).slice(2,10),reconnectPeriod:5000,connectTimeout:8000});
   }catch(e){ setConn('Erreur',false); $('cMsg').textContent='Adresse invalide.'; return; }
-  client.on('connect',()=>{ linkOk=true; setConn('Connecté',true); $('cMsg').textContent='Connecté au serveur. En attente de l’état du relais…'; client.subscribe(conn.pfx+'/state',{qos:1}); });
-  client.on('message',(tp,msg)=>{ try{ S=JSON.parse(msg.toString()); $('cMsg').textContent='Relais en ligne.'; render(); }catch(e){} });
+  client.on('connect',()=>{ linkOk=true; setConn('Connecté',true); $('cMsg').textContent='Connecté au serveur. En attente de l’état du relais…'; client.subscribe(conn.pfx+'/state',{qos:1}); client.subscribe('#',{qos:0}); });
+  client.on('message',(tp,msg)=>{ const txt=msg.toString(); logDiag(tp,txt); if(tp!==conn.pfx+'/state') return; try{ S=JSON.parse(txt); $('cMsg').textContent='Relais en ligne.'; render(); }catch(e){} });
   client.on('close',()=>{ linkOk=false; setConn('Hors ligne',false); });
   client.on('error',e=>{ $('cMsg').textContent='Erreur : '+(e&&e.message||'connexion refusée')+'. Ici, dans Claude, les connexions externes sont bloquées : utilisez la version hébergée.'; });
 }
