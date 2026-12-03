@@ -307,7 +307,7 @@ function regulate(st, t){
     eff = l==='C'?'chaud':l==='O'?'off':'nuit';
   }
   const sp = {chaud:c.sc,force:c.sc,nuit:c.sn,vac:c.sv,off:c.sf}[eff];
-  const fresh = i => st.s[i] && st.s[i].e && st.v[i] && st.v[i].ts && (t-st.v[i].ts) < c.to*60;
+  const fresh = i => st.s[i] && st.s[i].e && st.v[i] && (st.v[i].tt||st.v[i].ts) && (t-(st.v[i].tt||st.v[i].ts)) < c.to*60;
   let T=null, fb=false;
   if(c.src==='avg'){ const l=st.s.map((_,i)=>i).filter(fresh); if(l.length) T=Math.round(l.reduce((a,i)=>a+st.v[i].t,0)/l.length*10)/10; }
   else if(fresh(c.pr)) T=st.v[c.pr].t;
@@ -395,7 +395,7 @@ function renderAmb(){
   if(!S){ $('sensors').innerHTML='<div class="card note">Aucune donnée reçue pour le moment.</div>'; $('pacCard').innerHTML=''; return; }
   const c=S.cfg, t=nowS();
   $('sensors').innerHTML = S.s.map((s,i)=>{ if(!s) return '';
-    const v=S.v[i]||{}, mute=!v.ts||(t-v.ts)>c.to*60, pri=c.src==='p'&&c.pr===i;
+    const v=S.v[i]||{}, vt=v.tt||v.ts, mute=!vt||(t-vt)>c.to*60, pri=c.src==='p'&&c.pr===i;
     const b=typeof v.b==='number'?v.b:null;
     return `<div class="card">
       <div class="row"><b style="font-size:16px">${esc(s.n)}</b><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${pri?'<span class="badge pri">Prioritaire</span>':''}${!s.e?'<span class="badge">Désactivée</span>':''}${mute?'<span class="badge bad">Muette</span>':''}</span></div>
@@ -405,7 +405,7 @@ function renderAmb(){
         <div class="kv"><span>Humidité</span><b>${typeof v.h==='number'?Math.round(v.h)+' %':'--'}</b></div>
         <div class="kv"><span>Batterie</span><b>${v.x?'USB':b!==null?b+' %':'--'}</b>${!v.x&&b!==null?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,b))}%;background:${b<20?'var(--bad)':b<40?'var(--warn)':'var(--ok)'}"></i></div>`:''}</div>
         <div class="kv" title="${typeof v.r==='number'?v.r+' dBm':''}"><span>Wi-Fi</span><b>${esc(rssiTxt(v.r))}</b></div>
-        <div class="kv"><span>Mesure</span><b>${esc(agoS(v.ts))}</b></div>
+        <div class="kv"><span>Mesure</span><b>${esc(agoS(vt))}</b></div>
       </div></div>`; }).join('') || '<div class="card note">Aucune sonde : ajoutez-en dans Réglages.</div>';
   const o=S.out||{};
   $('pacCard').innerHTML = `<div class="grid2" style="margin-top:0">
@@ -415,7 +415,7 @@ function renderAmb(){
     <div class="kv"><span>Consigne</span><b>${f1(o.sp)} °C</b></div>
     <div class="kv"><span>Changement</span><b>${esc(agoS(o.sw))}</b></div>
     <div class="kv"><span>Calcul</span><b>${c.src==='avg'?'Moyenne':'Prioritaire'}</b></div>
-  </div>${!S.s.some((s,i)=>s&&s.e&&S.v[i]&&S.v[i].ts&&(t-S.v[i].ts)<c.to*60)?'<div class="warnbox">Aucune sonde active à jour : '+(c.sec==='h'?'la PAC suit le programme horaire (secours).':'la PAC reste à l’arrêt par sécurité.')+'</div>':''}`;
+  </div>${!S.s.some((s,i)=>s&&s.e&&S.v[i]&&(S.v[i].tt||S.v[i].ts)&&(t-(S.v[i].tt||S.v[i].ts))<c.to*60)?'<div class="warnbox">Aucune sonde active à jour : '+(c.sec==='h'?'la PAC suit le programme horaire (secours).':'la PAC reste à l’arrêt par sécurité.')+'</div>':''}`;
 }
 function tlHtml(str){
   return parseDay(str).map(p=>{ const a=toMin(p.a), b=toMin(p.b), col=p.m==='C'?'var(--chaud)':p.m==='N'?'var(--nuit)':'var(--off)';

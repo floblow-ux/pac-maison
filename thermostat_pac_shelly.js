@@ -103,7 +103,7 @@ function schedLetter(day, min) {
 // ---------- Température de référence ----------
 function fresh(i, t) {
   var s = ST.s[i], v = ST.v[i];
-  return s && s.e && v && v.ts && (t - v.ts) < ST.cfg.to * 60 && typeof v.t === "number";
+  return s && s.e && v && v.tt && (t - v.tt) < ST.cfg.to * 60 && typeof v.t === "number";
 }
 function refTemp(t) {
   var c = ST.cfg, i, n = 0, sum = 0;
@@ -194,31 +194,39 @@ function publish(force) {
 function setVal(i, k, val) {
   if (!ST.v[i]) ST.v[i] = {};
   ST.v[i][k] = val;
-  ST.v[i].ts = now();
+  ST.v[i].ts = now();                       // dernier message reçu de la sonde
+  if (k === "t") ST.v[i].tt = now();        // dernière mesure de température
 }
-function onSensorMsg(topic, msg, i) {
-  var j;
-  try { j = JSON.parse(msg); } catch (e) { return; }
-  if (topic.indexOf("temperature:0") > 0 && typeof j.tC === "number") setVal(i, "t", j.tC);
-  else if (topic.indexOf("humidity:0") > 0 && typeof j.rh === "number") setVal(i, "h", j.rh);
-  else if (topic.indexOf("devicepower:0") > 0) {
+// Applique un objet d'état Shelly (composant -> valeurs) à la sonde i
+function applyComp(i, name, j) {
+  if (!j) return;
+  if (name === "temperature:0" && typeof j.tC === "number") setVal(i, "t", j.tC);
+  else if (name === "humidity:0" && typeof j.rh === "number") setVal(i, "h", j.rh);
+  else if (name === "devicepower:0") {
     if (j.battery) setVal(i, "b", j.battery.percent);
     if (j.external) setVal(i, "x", j.external.present ? 1 : 0);
-  } else if (topic.indexOf("/status/wifi") > 0 && typeof j.rssi === "number") setVal(i, "r", j.rssi);
+  } else if (name === "wifi" && typeof j.rssi === "number") setVal(i, "r", j.rssi);
+}
+var COMPS = ["temperature:0", "humidity:0", "devicepower:0", "wifi"];
+function onSensorMsg(topic, msg, i) {
+  var j, k, p = ST.s[i] ? ST.s[i].p : "";
+  try { j = JSON.parse(msg); } catch (e) { return; }
+  var rest = topic.slice(p.length + 1);
+  if (rest.indexOf("status/") === 0) applyComp(i, rest.slice(7), j);
+  else if (rest === "events/rpc" && j && j.params) {
+    // NotifyStatus / NotifyFullStatus : plusieurs composants d'un coup
+    for (k = 0; k < COMPS.length; k++) applyComp(i, COMPS[k], j.params[COMPS[k]]);
+  } else return;
   regulate(); publish(false);
 }
 function resubscribe() {
-  var i, k;
+  var i;
   for (i = 0; i < subs.length; i++) MQTT.unsubscribe(subs[i]);
   subs = [];
-  var parts = ["temperature:0", "humidity:0", "devicepower:0", "wifi"];
   for (i = 0; i < ST.s.length; i++) {
     if (!ST.s[i] || !ST.s[i].p) continue;
-    for (k = 0; k < parts.length; k++) {
-      var tp = ST.s[i].p + "/status/" + parts[k];
-      MQTT.subscribe(tp, onSensorMsg, i);
-      subs.push(tp);
-    }
+    MQTT.subscribe(ST.s[i].p + "/#", onSensorMsg, i);   // un seul abonnement par sonde
+    subs.push(ST.s[i].p + "/#");
   }
 }
 
