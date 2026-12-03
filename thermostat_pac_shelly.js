@@ -219,20 +219,37 @@ function onSensorMsg(topic, msg, i) {
   } else return;
   regulate(); publish(false);
 }
+function has(arr, x) { for (var i = 0; i < arr.length; i++) if (arr[i] === x) return true; return false; }
+function cleanPfx(p) {
+  var o = "", c;
+  p = p ? "" + p : "";
+  for (var i = 0; i < p.length; i++) { c = p.slice(i, i + 1); if (c !== " " && c !== "#" && c !== "+" && c !== "/") o += c; }
+  return o;
+}
 function resubscribe() {
-  var i;
-  for (i = 0; i < subs.length; i++) MQTT.unsubscribe(subs[i]);
-  subs = [];
   // Les jokers (#, +) ne fonctionnent pas dans les scripts Shelly : sujets exacts.
   // Limite du Shelly : 10 abonnements par script -> 4 par sonde + la commande.
+  // On ne touche qu'aux sujets qui changent (se réabonner au même sujet fait planter).
   var parts = ["status/temperature:0", "status/humidity:0", "status/devicepower:0", "events/rpc"];
+  var want = [], i, k;
   for (i = 0; i < ST.s.length && i < 2; i++) {
-    if (!ST.s[i] || !ST.s[i].p) continue;
-    for (var k = 0; k < parts.length; k++) {
-      var tp = ST.s[i].p + "/" + parts[k];
-      MQTT.subscribe(tp, onSensorMsg, i);
-      subs.push(tp);
-    }
+    if (!ST.s[i]) continue;
+    ST.s[i].p = cleanPfx(ST.s[i].p);
+    if (!ST.s[i].p) continue;
+    for (k = 0; k < parts.length; k++) want.push([ST.s[i].p + "/" + parts[k], i]);
+  }
+  var keep = [];
+  for (i = 0; i < subs.length; i++) {
+    var still = false;
+    for (k = 0; k < want.length; k++) if (want[k][0] === subs[i]) still = true;
+    if (still) keep.push(subs[i]);
+    else { try { MQTT.unsubscribe(subs[i]); } catch (e) { print("unsub " + subs[i]); } }
+  }
+  subs = keep;
+  for (k = 0; k < want.length; k++) {
+    if (has(subs, want[k][0])) continue;
+    try { MQTT.subscribe(want[k][0], onSensorMsg, want[k][1]); subs.push(want[k][0]); }
+    catch (e) { print("sub refusé : " + want[k][0]); }
   }
 }
 
