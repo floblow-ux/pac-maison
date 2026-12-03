@@ -253,6 +253,17 @@ function resubscribe() {
   }
 }
 
+// Voie locale fiable : la sonde écrit sa température dans un nombre virtuel du relais
+// (action URL de la sonde : http://IP_RELAIS/rpc/Number.Set?id=200&value=${ev.tC}
+//  -> id=200 pour la sonde 1, id=201 pour la sonde 2)
+Shelly.addStatusHandler(function (e) {
+  if (!e || !e.delta || typeof e.delta.value !== "number") return;
+  var n = e.component === "number:200" ? 0 : (e.component === "number:201" ? 1 : -1);
+  if (n < 0) return;
+  setVal(n, "t", e.delta.value);
+  regulate(); publish(false);
+});
+
 // Secours local : action HTTP envoyée par la sonde H&T elle-même
 HTTPServer.registerEndpoint("sonde", function (req, res) {
   var q = {}, a = (req.query || "").split("&");
