@@ -16,7 +16,7 @@ var LOOP_MS = 30000;          // période de régulation
 
 var ST = {
   cfg: { m: "auto", sc: 20.5, sn: 18, sv: 14, sf: 7, h: 0.3, hp: "N",
-         src: "p", pr: 0, to: 180, vu: 0 },
+         src: "p", pr: 0, to: 180, vu: 0, sec: "h" },
   s: [],                      // sondes : {n: nom, p: préfixe MQTT, e: 1/0}
   d: ["0600-2200C", "0600-2200C", "0600-2200C", "0600-2200C", "0600-2200C",
       "0700-2300C", "0700-2300C"],   // lundi..dimanche
@@ -27,7 +27,7 @@ var subs = [];
 // Historique : un point toutes les 15 min + à chaque commutation (~36 h glissantes)
 // Format d'un point : "minuteUnix,Tref*10,consigne*10,marche,t1*10,t2*10"
 var HN = 160, H = [], hi = 0;
-var CFG_KEYS = ["m", "sc", "sn", "sv", "sf", "h", "hp", "src", "pr", "to", "vu"];
+var CFG_KEYS = ["m", "sc", "sn", "sv", "sf", "h", "hp", "src", "pr", "to", "vu", "sec"];
 var lastPub = "";
 
 function now() {
@@ -133,7 +133,10 @@ function regulate() {
   var R = refTemp(t);
   var on = ST.out.on, why;
   if (!R) {
-    on = false; why = "aucune sonde à jour";
+    // Sondes muettes : secours horaire (la PAC suit les plages Chaud du programme,
+    // sa propre régulation FX05 limite la température d'eau) ou arrêt.
+    if (c.sec === "h") { on = eff === "chaud"; why = on ? "secours horaire (sondes muettes)" : "sondes muettes, hors plage Chaud"; }
+    else { on = false; why = "aucune sonde à jour"; }
   } else if (R.T < sp - c.h) {
     on = true; why = "sous la consigne";
   } else if (R.T >= sp) {
@@ -144,7 +147,7 @@ function regulate() {
   var relay = Shelly.getComponentStatus("switch:0").output;
   if (on !== relay) {
     var tooSoon = ST.out.sw && t && (t - ST.out.sw) < MIN_CYCLE;
-    if (!tooSoon || (!on && !R)) {
+    if (!tooSoon) {
       Shelly.call("Switch.Set", { id: 0, on: on });
       ST.out.sw = t;
       switched = true;

@@ -223,6 +223,9 @@ nav a.sel{color:var(--mode);font-weight:600}
     <div class="seg" id="srcSeg"><button data-v="p">Sonde prioritaire</button><button data-v="avg">Moyenne des sondes actives</button></div>
     <label class="f" for="to">Sonde considérée muette après (minutes)</label>
     <input class="inp" type="number" id="to" min="15" max="720" step="15">
+    <label class="f">Si les sondes sont muettes</label>
+    <div class="seg" id="secSeg"><button data-sec="h">Suivre le programme</button><button data-sec="o">Arrêter la PAC</button></div>
+    <p class="note">« Suivre le programme » : la PAC tourne pendant les plages Chaud, sa propre régulation limite la température d'eau.</p>
     <div class="savebar" id="sBar" hidden><button class="btn ghost" id="sCancel">Annuler</button><button class="btn pri" id="sSave">Enregistrer les sondes</button></div>
 
     <h2>Connexion</h2>
@@ -302,7 +305,7 @@ function regulate(st, t){
   else if(fresh(c.pr)) T=st.v[c.pr].t;
   else { const i=st.s.findIndex((_,i)=>fresh(i)); if(i>=0){T=st.v[i].t; fb=true;} }
   let on = st.out.on, why;
-  if(T===null){ on=false; why='aucune sonde à jour'; }
+  if(T===null){ if(c.sec==='h'){ on = eff==='chaud'; why = on?'secours horaire (sondes muettes)':'sondes muettes, hors plage Chaud'; } else { on=false; why='aucune sonde à jour'; } }
   else if(T < sp - c.h){ on=true; why='sous la consigne'; }
   else if(T >= sp){ on=false; why='consigne atteinte'; }
   else why = on ? 'montée en température' : 'dans l’écart';
@@ -312,7 +315,7 @@ function regulate(st, t){
 
 /* ---------- Démo : maison simulée ---------- */
 const demo = {
-  cfg:{m:'auto',sc:20.5,sn:18,sv:14,sf:7,h:0.3,hp:'N',src:'p',pr:0,to:180,vu:0},
+  cfg:{m:'auto',sc:20.5,sn:18,sv:14,sf:7,h:0.3,hp:'N',src:'p',pr:0,to:180,vu:0,sec:'h'},
   s:[{n:'Séjour',p:'shellyhtg3-sejour',e:1},{n:'Chambre',p:'shellyhtg3-chambre',e:1}],
   d:['0600-0830C;1700-2230C','0600-0830C;1700-2230C','0600-0830C;1700-2230C','0600-0830C;1700-2230C','0600-0830C;1700-2300C','0730-2300C','0730-2230C'],
   v:[{t:19.6,h:48,b:87,x:0,r:-58,ts:nowS()},{t:18.4,h:53,b:64,x:0,r:-71,ts:nowS()}],
@@ -402,7 +405,7 @@ function renderAmb(){
     <div class="kv"><span>Consigne</span><b>${f1(o.sp)} °C</b></div>
     <div class="kv"><span>Changement</span><b>${esc(agoS(o.sw))}</b></div>
     <div class="kv"><span>Calcul</span><b>${c.src==='avg'?'Moyenne':'Prioritaire'}</b></div>
-  </div>${!S.s.some((s,i)=>s&&s.e&&S.v[i]&&S.v[i].ts&&(t-S.v[i].ts)<c.to*60)?'<div class="warnbox">Aucune sonde active à jour : la PAC reste à l’arrêt par sécurité.</div>':''}`;
+  </div>${!S.s.some((s,i)=>s&&s.e&&S.v[i]&&S.v[i].ts&&(t-S.v[i].ts)<c.to*60)?'<div class="warnbox">Aucune sonde active à jour : '+(c.sec==='h'?'la PAC suit le programme horaire (secours).':'la PAC reste à l’arrêt par sécurité.')+'</div>':''}`;
 }
 function tlHtml(str){
   return parseDay(str).map(p=>{ const a=toMin(p.a), b=toMin(p.b), col=p.m==='C'?'var(--chaud)':p.m==='N'?'var(--nuit)':'var(--off)';
@@ -446,6 +449,7 @@ function renderReg(){
     if(document.activeElement!==$('to')) $('to').value = sDraft.to;
     $('sBar').hidden = !sDraft.dirty;
   }
+  if(S) [...$('secSeg').children].forEach(b=>b.classList.toggle('sel',b.dataset.sec===(S.cfg.sec||'o')));
   [...$('modeSeg').children].forEach(b=>b.classList.toggle('sel',b.dataset.v===conn.mode));
   $('liveForm').hidden = conn.mode!=='live';
 }
@@ -542,6 +546,7 @@ document.addEventListener('click', e=>{
   const d = b.dataset;
   if(d.pri!==undefined){ send({cfg:{pr:+d.pri,src:'p'}}); sDraft=null; }
   else if(d.en!==undefined){ const s=S.s.map(x=>x&&{...x}); s[+d.en].e = s[+d.en].e?0:1; send({s}); sDraft=null; }
+  else if(d.sec){ S.cfg.sec=d.sec; if(conn.mode==='demo') demo.cfg.sec=d.sec; renderReg(); send({cfg:{sec:d.sec}}); }
   else if(d.span){ span=+d.span; renderCurves(); }
   else if(d.day!==undefined){ selDay=+d.day; renderProg(); }
   else if(d.del!==undefined){ const pl=parseDay(progDraft.d[selDay]); pl.splice(+d.del,1); progDraft.d[selDay]=fmtDay(pl); progDraft.dirty=true; renderProg(); }
