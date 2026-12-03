@@ -115,10 +115,17 @@ label.f{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .warnbox{background:color-mix(in srgb,var(--warn) 16%,var(--bg));border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
 /* nav */
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav a{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 6px;color:var(--mut);text-decoration:none;font-size:12px;min-height:48px}
+nav a{flex:1;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 6px;color:var(--mut);text-decoration:none;font-size:12px;min-height:48px}
 nav a svg{width:22px;height:22px}
 nav a.sel{color:var(--mode);font-weight:600}
 .tab{display:none}.tab.sel{display:block}
+.fig{position:relative;height:230px;margin-top:6px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.sm{height:190px}
+.fig text{font:11px Outfit,system-ui,sans-serif;fill:var(--mut)}
+.cyc{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;align-items:center;font-size:14px;padding:7px 0;border-bottom:1px solid var(--line)}
+.cyc:last-child{border-bottom:0}.cyc i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.cyc span{display:block;font-size:12px;color:var(--mut)}
+.seg.sm button{min-height:32px;font-size:13px}
 .savebar{position:sticky;bottom:56px;display:flex;gap:8px;margin-top:14px;background:var(--bg);padding:8px 0}
 .savebar .btn{flex:1}
 #toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
@@ -189,6 +196,23 @@ nav a.sel{color:var(--mode);font-weight:600}
     </div>
   </section>
 
+  <!-- COURBES -->
+  <section class="tab" id="t-courbes">
+    <h1>Courbes</h1>
+    <p class="lead" id="cLead">Températures et périodes de chauffe enregistrées par le relais.</p>
+    <div class="card">
+      <div class="row"><b>Historique</b><div class="seg sm" id="spanSeg" style="width:170px"><button data-span="12">12 h</button><button data-span="24">24 h</button><button data-span="36">36 h</button></div></div>
+      <div class="fig" id="figH"><svg id="svgH" role="img" aria-label="Historique des températures"></svg></div>
+      <div class="legend" id="legH"></div>
+    </div>
+    <h2>Montées en température</h2>
+    <p class="lead">Chaque courbe part du démarrage de la PAC (0 = température au démarrage). Trait plein : PAC en marche ; pointillé : après l'arrêt.</p>
+    <div class="card">
+      <div class="fig sm" id="figC"><svg id="svgC" role="img" aria-label="Courbes de montée en température"></svg></div>
+    </div>
+    <div class="card" id="cycList"></div>
+  </section>
+
   <!-- REGLAGES -->
   <section class="tab" id="t-reglages">
     <h1>Réglages</h1>
@@ -225,6 +249,7 @@ nav a.sel{color:var(--mode);font-weight:600}
   <a href="#ambiance" data-t="ambiance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg>Ambiance</a>
   <a href="#programme" data-t="programme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Programme</a>
   <a href="#modes" data-t="modes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Modes</a>
+  <a href="#courbes" data-t="courbes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>Courbes</a>
   <a href="#reglages" data-t="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</a>
 </nav>
 <div id="toast" role="status"></div>
@@ -321,15 +346,16 @@ function logDiag(tp,txt){ diagLog.unshift({t:new Date().toLocaleTimeString('fr-F
 async function start(){
   if(client){ try{client.end(true)}catch(e){} client=null; linkOk=false; }
   clearInterval(demoTimer);
-  if(conn.mode==='demo'){ setConn('Démo',true); demoTick(); demoTimer=setInterval(demoTick,3000); return; }
+  if(conn.mode==='demo'){ setConn('Démo',true); HIST=demoHist(); demoTick(); demoTimer=setInterval(demoTick,3000); return; }
+  HIST=[];
   S=null; render(); setConn('Connexion…',false); $('cMsg').textContent='';
   if(!conn.url){ setConn('Non configuré',false); $('cMsg').textContent='Renseignez l’adresse du serveur MQTT ci-dessus.'; return; }
   try{ await loadMqtt(); }catch(e){ setConn('Hors ligne',false); $('cMsg').textContent='Bibliothèque MQTT introuvable : ouvrez la version hébergée de l’appli.'; return; }
   try{
     client = mqtt.connect(conn.url,{username:conn.user,password:conn.pass,clientId:'pac-app-'+Math.random().toString(16).slice(2,10),reconnectPeriod:5000,connectTimeout:8000});
   }catch(e){ setConn('Erreur',false); $('cMsg').textContent='Adresse invalide.'; return; }
-  client.on('connect',()=>{ linkOk=true; setConn('Connecté',true); $('cMsg').textContent='Connecté au serveur. En attente de l’état du relais…'; client.subscribe(conn.pfx+'/state',{qos:1}); client.subscribe('#',{qos:0}); });
-  client.on('message',(tp,msg)=>{ const txt=msg.toString(); logDiag(tp,txt); if(tp!==conn.pfx+'/state') return; try{ S=JSON.parse(txt); $('cMsg').textContent='Relais en ligne.'; render(); }catch(e){} });
+  client.on('connect',()=>{ linkOk=true; setConn('Connecté',true); $('cMsg').textContent='Connecté au serveur. En attente de l’état du relais…'; client.subscribe(conn.pfx+'/state',{qos:1}); client.subscribe(conn.pfx+'/hist',{qos:0}); client.subscribe('#',{qos:0}); });
+  client.on('message',(tp,msg)=>{ const txt=msg.toString(); if(tp===conn.pfx+'/hist'){ try{ HIST=JSON.parse(txt).map(parseH).filter(Boolean); renderCurves(); }catch(e){} return; } logDiag(tp,txt); if(tp!==conn.pfx+'/state') return; try{ S=JSON.parse(txt); $('cMsg').textContent='Relais en ligne.'; render(); }catch(e){} });
   client.on('close',()=>{ linkOk=false; setConn('Hors ligne',false); });
   client.on('error',e=>{ $('cMsg').textContent='Erreur : '+(e&&e.message||'connexion refusée')+'. Ici, dans Claude, les connexions externes sont bloquées : utilisez la version hébergée.'; });
 }
@@ -424,12 +450,99 @@ function renderReg(){
   $('liveForm').hidden = conn.mode!=='live';
 }
 
+
+/* ---------- Courbes ---------- */
+let HIST = [], span = 24;
+function parseH(l){ const a=String(l).split(','); const n=x=>x===''||x===undefined?null:+x/10; if(!a[0]) return null; return {ts:+a[0]*60, T:n(a[1]), sp:n(a[2]), on:a[3]==='1', s:[n(a[4]),n(a[5])]}; }
+function demoHist(){
+  const out=[], end=Math.floor(nowS()/900)*900; let T=19.2, on=false, heat=0;
+  for(let t=end-36*3600;t<=end;t+=900){
+    const d=new Date(t*1000), m=d.getHours()*60+d.getMinutes(), sp=((m>=360&&m<510)||(m>=1020&&m<1350))?20.5:18;
+    if(T<sp-0.3) on=true; else if(T>=sp) on=false;
+    heat += ((on?1:0)-heat)*0.35; T += heat*0.22 - (T-12)*0.012 + (Math.random()-.5)*0.04;
+    out.push({ts:t, T:Math.round(T*10)/10, sp, on, s:[Math.round(T*10)/10, Math.round((T-1.1+(Math.random()-.5)*.1)*10)/10]});
+  }
+  return out;
+}
+function cycles(H){
+  const c=[];
+  for(let i=1;i<H.length;i++){ if(H[i].on && !H[i-1].on && H[i].T!==null){
+    let j=i; while(j+1<H.length && H[j+1].on) j++;
+    const ended = j+1<H.length, stopTs = ended ? H[j+1].ts : H[j].ts;
+    let k=j+1; while(k<H.length && !H[k].on && H[k].ts-stopTs<=7200) k++;
+    const pts=H.slice(i,k).filter(p=>p.T!==null).map(p=>({x:(p.ts-H[i].ts)/60, y:p.T-H[i].T, on:p.ts<stopTs}));
+    const atStop = H.slice(i, j+2).filter(p=>p.T!==null).pop();
+    const peak = Math.max(...pts.map(p=>p.y));
+    c.push({start:H[i].ts, T0:H[i].T, sp:H[i].sp, dur:(stopTs-H[i].ts)/60, ended, gainStop: atStop?atStop.T-H[i].T:0, peak, pts});
+  } }
+  return c.reverse();
+}
+const CYC_COL=['var(--chaud)','#f08a5d','#e0a458','#9c89b8','#5fa8d3','#7a7f8c'];
+function axisTicks(lo,hi,n){ const step=Math.max(0.1,Math.ceil((hi-lo)/n*2)/2); const s=Math.ceil(lo/step)*step, r=[]; for(let v=s;v<=hi+1e-6;v+=step) r.push(Math.round(v*10)/10); return r; }
+function drawHist(){
+  const svg=$('svgH'), W=svg.clientWidth, Hh=svg.clientHeight; if(!W) return;
+  const H=HIST.filter(p=>p.ts>=nowS()-span*3600);
+  if(H.length<2){ svg.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle">Historique en cours de constitution : un point toutes les 15 min.</text>`; $('legH').innerHTML=''; return; }
+  const L=34,R=8,Tp=8,B=22, x0=H[0].ts, x1=H[H.length-1].ts;
+  const names=(S&&S.s||[]).map(s=>s&&s.n);
+  const vals=H.flatMap(p=>[p.T,p.sp,...p.s]).filter(v=>v!==null);
+  let lo=Math.floor(Math.min(...vals)-.3), hi=Math.ceil(Math.max(...vals)+.3);
+  const X=t=>L+(t-x0)/(x1-x0||1)*(W-L-R), Y=v=>Tp+(hi-v)/(hi-lo)*(Hh-Tp-B);
+  let g='';
+  for(let i=0;i<H.length-1;i++) if(H[i].on) g+=`<rect x="${X(H[i].ts)}" y="${Tp}" width="${Math.max(1,X(H[i+1].ts)-X(H[i].ts))}" height="${Hh-Tp-B}" fill="var(--chaud)" opacity=".13"/>`;
+  for(const v of axisTicks(lo,hi,4)) g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end">${String(v).replace('.',',')}°</text>`;
+  const stepH = span<=12?3:6; const first=Math.ceil(x0/3600/stepH)*stepH*3600;
+  for(let t=first;t<=x1;t+=stepH*3600){ const d=new Date(t*1000); g+=`<text x="${X(t)}" y="${Hh-6}" text-anchor="middle">${d.getHours()}h</text>`; }
+  const line=(get,col,dash,w)=>{ let d='',pen=false; for(const p of H){ const v=get(p); if(v===null){pen=false;continue;} d+=(pen?'L':'M')+X(p.ts).toFixed(1)+' '+Y(v).toFixed(1); pen=true; } return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="4 4"':''} stroke-linejoin="round"/>`; };
+  g+=line(p=>p.sp,'var(--mut)',true,1.5);
+  const sc=['#3d8bd9','#0f8f80'];
+  [0,1].forEach(i=>{ if(H.some(p=>p.s[i]!==null)) g+=line(p=>p.s[i],sc[i],false,1.6); });
+  g+=line(p=>p.T,'var(--ink)',false,2.2);
+  svg.innerHTML=g;
+  $('legH').innerHTML=`<span><i style="background:var(--ink)"></i>Référence</span>`+[0,1].filter(i=>H.some(p=>p.s[i]!==null)).map(i=>`<span><i style="background:${sc[i]}"></i>${esc(names[i]||'Sonde '+(i+1))}</span>`).join('')+`<span><i style="background:var(--mut)"></i>Consigne</span><span><i style="background:var(--chaud);opacity:.35"></i>PAC en marche</span>`;
+}
+function drawCycles(C){
+  const svg=$('svgC'), W=svg.clientWidth, Hh=svg.clientHeight; if(!W) return;
+  const cs=C.slice(0,6);
+  if(!cs.length){ svg.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle">Aucun démarrage de la PAC enregistré pour l'instant.</text>`; return; }
+  const L=34,R=8,Tp=8,B=22;
+  const maxX=Math.max(60,...cs.flatMap(c=>c.pts.map(p=>p.x)));
+  const ys=cs.flatMap(c=>c.pts.map(p=>p.y)); const lo=Math.min(-0.2,...ys), hi=Math.max(0.5,...ys)+.1;
+  const X=m=>L+m/maxX*(W-L-R), Y=v=>Tp+(hi-v)/(hi-lo)*(Hh-Tp-B);
+  let g='';
+  for(const v of axisTicks(lo,hi,4)) g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end">${v>0?'+':''}${String(v).replace('.',',')}°</text>`;
+  const st = maxX>360?120:60;
+  for(let m=0;m<=maxX;m+=st) g+=`<text x="${X(m)}" y="${Hh-6}" text-anchor="middle">${m/60}h</text>`;
+  cs.slice().reverse().forEach((c,ri)=>{ const i=cs.length-1-ri, col=CYC_COL[i];
+    const seg=(pts,dash)=>pts.length>1?`<path d="${pts.map((p,k)=>(k?'L':'M')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${i?1.6:2.6}" ${dash?'stroke-dasharray="3 4"':''} opacity="${i?0.8:1}"/>`:'';
+    const onP=c.pts.filter(p=>p.on), offP=c.pts.filter(p=>!p.on);
+    g+=seg(onP,false)+seg(onP.length?[onP[onP.length-1],...offP]:offP,true); });
+  svg.innerHTML=g;
+}
+function renderCurves(){
+  if(!$('t-courbes').classList.contains('sel')) return;
+  [...$('spanSeg').children].forEach(b=>b.classList.toggle('sel',+b.dataset.span===span));
+  drawHist();
+  const C=cycles(HIST); drawCycles(C);
+  const fmtD=m=>m<60?Math.round(m)+' min':Math.floor(m/60)+' h '+String(Math.round(m%60)).padStart(2,'0');
+  const sg=v=>(v>=0?'+':'')+f1(v)+' °C';
+  $('cycList').innerHTML = C.length ? `<b>Derniers démarrages</b>`+C.slice(0,8).map((c,i)=>{ const d=new Date(c.start*1000);
+    const rate = c.dur>=15 ? f1(c.gainStop/(c.dur/60))+' °C/h' : '--';
+    return `<div class="cyc"><i style="background:${CYC_COL[Math.min(i,5)]}"></i>
+      <div><b>${d.toLocaleDateString('fr-FR',{weekday:'short'})} ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</b><span>départ ${f1(c.T0)} °C</span></div>
+      <div><b>${c.ended?fmtD(c.dur):'en cours'}</b><span>durée</span></div>
+      <div><b>${sg(c.peak)}</b><span>${rate}</span></div></div>`; }).join('')
+    : '<span class="note">Les démarrages apparaîtront ici dès que la PAC aura tourné.</span>';
+}
+const roC=new ResizeObserver(()=>renderCurves()); roC.observe($('figH')); roC.observe($('figC'));
+
 /* ---------- Actions ---------- */
 document.addEventListener('click', e=>{
   const b = e.target.closest('button'); if(!b) return;
   const d = b.dataset;
   if(d.pri!==undefined){ send({cfg:{pr:+d.pri,src:'p'}}); sDraft=null; }
   else if(d.en!==undefined){ const s=S.s.map(x=>x&&{...x}); s[+d.en].e = s[+d.en].e?0:1; send({s}); sDraft=null; }
+  else if(d.span){ span=+d.span; renderCurves(); }
   else if(d.day!==undefined){ selDay=+d.day; renderProg(); }
   else if(d.del!==undefined){ const pl=parseDay(progDraft.d[selDay]); pl.splice(+d.del,1); progDraft.d[selDay]=fmtDay(pl); progDraft.dirty=true; renderProg(); }
   else if(b.id==='addPl'){ const pl=parseDay(progDraft.d[selDay]); const last=pl.length?pl[pl.length-1].b:'06:00'; pl.push({a:last,b:last<'22:00'?'22:00':'23:30',m:'C'}); progDraft.d[selDay]=fmtDay(pl); progDraft.dirty=true; renderProg(); }
@@ -459,9 +572,10 @@ document.addEventListener('input', e=>{ const d=e.target.dataset; if(d.sf){ sDra
 
 /* ---------- Onglets ---------- */
 function route(){
-  const t = ['ambiance','programme','modes','reglages'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ambiance';
+  const t = ['ambiance','programme','modes','courbes','reglages'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ambiance';
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('sel', s.id==='t-'+t));
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('sel', a.dataset.t===t));
+  if(t==='courbes') requestAnimationFrame(renderCurves);
 }
 addEventListener('hashchange', ()=>{ route(); scrollTo(0,0); });
 route();

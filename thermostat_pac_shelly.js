@@ -24,6 +24,9 @@ var ST = {
   out: { on: false, eff: "", sp: null, T: null, why: "démarrage", sw: 0, fb: false }
 };
 var subs = [];
+// Historique : un point toutes les 15 min + à chaque commutation (~36 h glissantes)
+// Format d'un point : "minuteUnix,Tref*10,consigne*10,marche,t1*10,t2*10"
+var HN = 160, H = [], hi = 0;
 var CFG_KEYS = ["m", "sc", "sn", "sv", "sf", "h", "hp", "src", "pr", "to", "vu"];
 var lastPub = "";
 
@@ -115,7 +118,7 @@ function refTemp(t) {
 
 // ---------- Régulation ----------
 function regulate() {
-  var c = ST.cfg, t = now(), L = localInfo();
+  var c = ST.cfg, t = now(), L = localInfo(), switched = false;
   var m = c.m;
   if (m === "vac" && c.vu && t && t > c.vu) { c.m = "auto"; c.vu = 0; saveCfg(); m = "auto"; }
   var eff = m;
@@ -144,12 +147,31 @@ function regulate() {
     if (!tooSoon || (!on && !R)) {
       Shelly.call("Switch.Set", { id: 0, on: on });
       ST.out.sw = t;
+      switched = true;
     } else {
       on = relay; why = "anti-court-cycle";
     }
   }
   ST.out.on = on; ST.out.eff = eff; ST.out.sp = sp;
   ST.out.T = R ? R.T : null; ST.out.fb = R ? R.fb : false; ST.out.why = why;
+  if (switched) { histAdd(); histPublish(); }
+}
+
+function t10(x) { return typeof x === "number" ? "" + Math.round(x * 10) : ""; }
+function histAdd() {
+  var t = now();
+  if (!t) return;
+  var o = ST.out;
+  var line = Math.floor(t / 60) + "," + t10(o.T) + "," + t10(o.sp) + "," + (o.on ? 1 : 0);
+  for (var i = 0; i < 2; i++) line += "," + (ST.v[i] ? t10(ST.v[i].t) : "");
+  H[hi % HN] = line;
+  hi++;
+}
+function histPublish() {
+  if (!MQTT.isConnected()) return;
+  var n = hi < HN ? hi : HN, start = hi - n, out = "[";
+  for (var k = 0; k < n; k++) out += (k ? ",\"" : "\"") + H[(start + k) % HN] + "\"";
+  MQTT.publish(PFX + "/hist", out + "]", 0, true);
 }
 
 // ---------- Publication de l'état ----------
@@ -243,6 +265,8 @@ function start() {
   regulate(); publish(true);
   Timer.set(LOOP_MS, true, function () { regulate(); publish(false); });
   Timer.set(600000, true, function () { publish(true); });
+  Timer.set(900000, true, function () { histAdd(); histPublish(); });
+  Timer.set(90000, false, function () { histAdd(); histPublish(); });
 }
 
 loadAll(0);
