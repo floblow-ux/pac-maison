@@ -223,10 +223,16 @@ function resubscribe() {
   var i;
   for (i = 0; i < subs.length; i++) MQTT.unsubscribe(subs[i]);
   subs = [];
-  for (i = 0; i < ST.s.length; i++) {
+  // Les jokers (#, +) ne fonctionnent pas dans les scripts Shelly : sujets exacts.
+  // Limite du Shelly : 10 abonnements par script -> 4 par sonde + la commande.
+  var parts = ["status/temperature:0", "status/humidity:0", "status/devicepower:0", "events/rpc"];
+  for (i = 0; i < ST.s.length && i < 2; i++) {
     if (!ST.s[i] || !ST.s[i].p) continue;
-    MQTT.subscribe(ST.s[i].p + "/#", onSensorMsg, i);   // un seul abonnement par sonde
-    subs.push(ST.s[i].p + "/#");
+    for (var k = 0; k < parts.length; k++) {
+      var tp = ST.s[i].p + "/" + parts[k];
+      MQTT.subscribe(tp, onSensorMsg, i);
+      subs.push(tp);
+    }
   }
 }
 
