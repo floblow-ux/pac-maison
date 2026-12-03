@@ -16,7 +16,7 @@ var LOOP_MS = 30000;          // période de régulation
 
 var ST = {
   cfg: { m: "auto", sc: 20.5, sn: 18, sv: 14, sf: 7, h: 0.3, hp: "N",
-         src: "p", pr: 0, to: 180, vu: 0, sec: "h" },
+         src: "p", pr: 0, to: 180, vu: 0, sec: "h", fu: 0 },
   s: [],                      // sondes : {n: nom, p: préfixe MQTT, e: 1/0}
   d: ["0600-2200C", "0600-2200C", "0600-2200C", "0600-2200C", "0600-2200C",
       "0700-2300C", "0700-2300C"],   // lundi..dimanche
@@ -27,7 +27,7 @@ var subs = [];
 // Historique : un point toutes les 15 min + à chaque commutation (~36 h glissantes)
 // Format d'un point : "minuteUnix,Tref*10,consigne*10,marche,t1*10,t2*10"
 var HN = 160, H = [], hi = 0;
-var CFG_KEYS = ["m", "sc", "sn", "sv", "sf", "h", "hp", "src", "pr", "to", "vu", "sec"];
+var CFG_KEYS = ["m", "sc", "sn", "sv", "sf", "h", "hp", "src", "pr", "to", "vu", "sec", "fu"];
 var lastPub = "";
 
 function now() {
@@ -121,7 +121,8 @@ function regulate() {
   var c = ST.cfg, t = now(), L = localInfo(), switched = false;
   var m = c.m;
   if (m === "vac" && c.vu && t && t > c.vu) { c.m = "auto"; c.vu = 0; saveCfg(); m = "auto"; }
-  var eff = m;
+  if (m === "fo" && c.fu && t && t > c.fu) { c.m = "auto"; c.fu = 0; saveCfg(); m = "auto"; }
+  var eff = m === "fo" ? "force" : m;
   if (m === "auto") {
     if (!L) eff = "nuit";
     else {
@@ -129,10 +130,12 @@ function regulate() {
       eff = l === "C" ? "chaud" : (l === "O" ? "off" : "nuit");
     }
   }
-  var sp = eff === "chaud" ? c.sc : eff === "nuit" ? c.sn : eff === "vac" ? c.sv : c.sf;
+  var sp = (eff === "chaud" || eff === "force") ? c.sc : eff === "nuit" ? c.sn : eff === "vac" ? c.sv : c.sf;
   var R = refTemp(t);
   var on = ST.out.on, why;
-  if (!R) {
+  if (m === "fo") {
+    on = true; why = "marche forcée";
+  } else if (!R) {
     // Sondes muettes : secours horaire (la PAC suit les plages Chaud du programme,
     // sa propre régulation FX05 limite la température d'eau) ou arrêt.
     if (c.sec === "h") { on = eff === "chaud"; why = on ? "secours horaire (sondes muettes)" : "sondes muettes, hors plage Chaud"; }
