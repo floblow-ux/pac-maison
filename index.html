@@ -122,6 +122,11 @@ nav a.sel{color:var(--mode);font-weight:600}
 .fig{position:relative;height:230px;margin-top:6px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig.sm{height:190px}
 .fig.xs{height:120px;margin-top:2px}
+#figC{touch-action:pan-y;height:250px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{min-height:32px;border-radius:99px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 16%,var(--bg));padding:0 10px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip.off{background:transparent;border-color:var(--line);color:var(--mut)}.chip.off i{background:var(--line)}
 #figH,#figR{touch-action:pan-y}
 .tip{position:absolute;top:4px;z-index:2;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:13px;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;min-width:150px}
 .tip b{display:block;font-size:14px}
@@ -219,9 +224,15 @@ nav a.sel{color:var(--mode);font-weight:600}
       <div class="legend" id="legH"></div>
     </div>
     <h2>Montées en température</h2>
-    <p class="lead">Chaque courbe part du démarrage de la PAC (0 = température au démarrage). Trait plein : PAC en marche ; pointillé : après l'arrêt.</p>
+    <p class="lead">Chaque courbe part du démarrage de la PAC (●). Trait plein : PAC en marche ; ■ : arrêt ; pointillé : les 2 h qui suivent l'arrêt (inertie du plancher).</p>
     <div class="card">
-      <div class="fig sm" id="figC"><svg id="svgC" role="img" aria-label="Courbes de montée en température"></svg></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <div class="seg sm" id="cycModeSeg" style="flex:1;min-width:200px"><button data-cmode="d">Gain depuis le départ</button><button data-cmode="a">Température réelle</button></div>
+        <div class="seg sm" id="cycSensSeg" style="flex:1;min-width:160px"></div>
+      </div>
+      <div class="chips" id="cycChips"></div>
+      <div class="fig" id="figC"><svg id="svgC" role="img" aria-label="Courbes de montée en température"></svg><div class="tip" id="tipC" hidden></div></div>
+      <p class="note" style="margin:2px 0 0">Touchez les dates pour afficher ou masquer une chauffe ; glissez sur le graphique pour comparer à durée égale.</p>
     </div>
     <div class="card" id="cycList"></div>
   </section>
@@ -485,16 +496,18 @@ function demoHist(){
   }
   return out;
 }
-function cycles(H){
+function cycles(H,get){
+  get = get || (p=>p.T);
   const c=[];
-  for(let i=1;i<H.length;i++){ if(H[i].on && !H[i-1].on && H[i].T!==null){
+  for(let i=1;i<H.length;i++){ if(H[i].on && !H[i-1].on && get(H[i])!==null){
     let j=i; while(j+1<H.length && H[j+1].on) j++;
     const ended = j+1<H.length, stopTs = ended ? H[j+1].ts : H[j].ts;
     let k=j+1; while(k<H.length && !H[k].on && H[k].ts-stopTs<=7200) k++;
-    const pts=H.slice(i,k).filter(p=>p.T!==null).map(p=>({x:(p.ts-H[i].ts)/60, y:p.T-H[i].T, on:p.ts<stopTs}));
-    const atStop = H.slice(i, j+2).filter(p=>p.T!==null).pop();
+    const T0=get(H[i]);
+    const pts=H.slice(i,k).filter(p=>get(p)!==null).map(p=>({x:(p.ts-H[i].ts)/60, y:get(p)-T0, a:get(p), on:p.ts<stopTs}));
+    const atStop = H.slice(i, j+2).filter(p=>get(p)!==null).pop();
     const peak = Math.max(...pts.map(p=>p.y));
-    c.push({start:H[i].ts, T0:H[i].T, sp:H[i].sp, dur:(stopTs-H[i].ts)/60, ended, gainStop: atStop?atStop.T-H[i].T:0, peak, pts});
+    c.push({start:H[i].ts, T0, sp:H[i].sp, dur:(stopTs-H[i].ts)/60, ended, gainStop: atStop?get(atStop)-T0:0, peak, pts});
   } }
   return c.reverse();
 }
@@ -573,29 +586,72 @@ function hoverHist(ev){
 $('figH').addEventListener('pointermove',hoverHist);
 $('figH').addEventListener('pointerdown',hoverHist);
 $('figH').addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'){ $('tipH').hidden=true; const g=$('hoverH'); if(g) g.innerHTML=''; } });
+let cycMode='d', cycSens=null, cycHidden=new Set(), cycGeo=null;
+const fmtMin=m=>{ m=Math.round(m); return Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):''); };
+function cycGetter(){
+  const pr = S&&S.cfg ? (S.cfg.src==='avg'?-1:S.cfg.pr) : 0;
+  const i = cycSens===null ? pr : cycSens;
+  return i<0 ? (p=>p.T) : (p=>p.s[i]);
+}
 function drawCycles(C){
   const svg=$('svgC'), W=svg.clientWidth, Hh=svg.clientHeight; if(!W) return;
-  const cs=C.slice(0,6);
-  if(!cs.length){ svg.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle">Aucun démarrage de la PAC enregistré pour l'instant.</text>`; return; }
-  const L=34,R=8,Tp=8,B=22;
+  $('tipC').hidden=true;
+  const all=C.slice(0,6).map((c,i)=>({...c,col:CYC_COL[i]}));
+  $('cycChips').innerHTML = all.map(c=>{ const d=new Date(c.start*1000); return `<button class="chip ${cycHidden.has(c.start)?'off':''}" style="--c:${c.col}" data-cyc="${c.start}"><i></i>${d.toLocaleDateString('fr-FR',{weekday:'short'})} ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</button>`; }).join('');
+  const cs=all.filter(c=>!cycHidden.has(c.start));
+  if(!cs.length){ svg.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle">${all.length?'Touchez une date pour afficher sa courbe.':'Aucun démarrage de la PAC enregistré pour l’instant.'}</text>`; cycGeo=null; return; }
+  const abs=cycMode==='a', val=p=>abs?p.a:p.y;
+  const L=46,R=12,Tp=12,B=34;
   const maxX=Math.max(60,...cs.flatMap(c=>c.pts.map(p=>p.x)));
-  const ys=cs.flatMap(c=>c.pts.map(p=>p.y)); const lo=Math.min(-0.2,...ys), hi=Math.max(0.5,...ys)+.1;
+  const ys=cs.flatMap(c=>c.pts.map(val)).concat(abs?cs.map(c=>c.sp).filter(v=>v!==null):[0]);
+  const lo=Math.floor((Math.min(...ys)-.2)*2)/2, hi=Math.ceil((Math.max(...ys)+.2)*2)/2;
   const X=m=>L+m/maxX*(W-L-R), Y=v=>Tp+(hi-v)/(hi-lo)*(Hh-Tp-B);
   let g='';
-  for(const v of axisTicks(lo,hi,4)) g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end">${v>0?'+':''}${String(v).replace('.',',')}°</text>`;
-  const st = maxX>360?120:60;
-  for(let m=0;m<=maxX;m+=st) g+=`<text x="${X(m)}" y="${Hh-6}" text-anchor="middle">${m/60}h</text>`;
-  cs.slice().reverse().forEach((c,ri)=>{ const i=cs.length-1-ri, col=CYC_COL[i];
-    const seg=(pts,dash)=>pts.length>1?`<path d="${pts.map((p,k)=>(k?'L':'M')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${i?1.6:2.6}" ${dash?'stroke-dasharray="3 4"':''} opacity="${i?0.8:1}"/>`:'';
+  for(const v of axisTicks(lo,hi,5)) g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${!abs&&v===0?'var(--mut)':'var(--line)'}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${!abs&&v>0?'+':''}${String(v).replace('.',',')} °C</text>`;
+  const st = maxX>480?120:maxX>240?60:30;
+  for(let m=0;m<=maxX+1;m+=st){ const x=X(m); g+=`<line x1="${x}" x2="${x}" y1="${Tp}" y2="${Hh-B}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${x}" y="${Hh-B+15}" text-anchor="middle">${fmtMin(m)}</text>`; }
+  g+=`<text x="${W-R}" y="${Hh-4}" text-anchor="end">durée depuis le démarrage</text>`;
+  if(abs){ const sp=cs[0].sp; if(sp!==null) g+=`<line x1="${L}" x2="${W-R}" y1="${Y(sp)}" y2="${Y(sp)}" stroke="var(--mut)" stroke-dasharray="5 4"/><text x="${W-R}" y="${Y(sp)-4}" text-anchor="end">consigne ${f1(sp)} °C</text>`; }
+  cs.slice().reverse().forEach(c=>{
+    const w=c===cs[0]?3:2;
+    const seg=(pts,dash)=>pts.length>1?`<path d="${pts.map((p,k)=>(k?'L':'M')+X(p.x).toFixed(1)+' '+Y(val(p)).toFixed(1)).join('')}" fill="none" stroke="${c.col}" stroke-width="${w}" ${dash?'stroke-dasharray="4 4" opacity=".75"':''} stroke-linejoin="round" stroke-linecap="round"/>`:'';
     const onP=c.pts.filter(p=>p.on), offP=c.pts.filter(p=>!p.on);
-    g+=seg(onP,false)+seg(onP.length?[onP[onP.length-1],...offP]:offP,true); });
+    g+=seg(onP,false)+seg(onP.length?[onP[onP.length-1],...offP]:offP,true);
+    if(c.ended && onP.length && offP.length){ const p=offP[0]; g+=`<rect x="${X(p.x)-4}" y="${Y(val(p))-4}" width="8" height="8" fill="var(--bg)" stroke="${c.col}" stroke-width="2"/>`; }
+    const p0=c.pts[0]; if(p0) g+=`<circle cx="${X(0)}" cy="${Y(val(p0))}" r="3.5" fill="${c.col}"/>`;
+  });
+  g+=`<g id="hoverC"></g>`;
   svg.innerHTML=g;
+  cycGeo={cs,X,Y,val,abs,L,R,W,maxX};
 }
+function hoverCyc(ev){
+  if(!cycGeo) return;
+  const svg=$('svgC'), rc=svg.getBoundingClientRect(), G=cycGeo;
+  const m=Math.max(0,Math.min(G.maxX,(ev.clientX-rc.left-G.L)/(G.W-G.L-G.R)*G.maxX));
+  const px=G.X(m);
+  let g=`<line x1="${px}" x2="${px}" y1="10" y2="${svg.clientHeight-34}" stroke="var(--ink)"/>`, rows='';
+  for(const c of G.cs){ let best=null; for(const p of c.pts) if(!best||Math.abs(p.x-m)<Math.abs(best.x-m)) best=p;
+    if(!best||Math.abs(best.x-m)>20) { rows+=`<div><i style="background:${c.col}"></i>--</div>`; continue; }
+    const v=G.val(best); g+=`<circle cx="${G.X(best.x)}" cy="${G.Y(v)}" r="4.5" fill="${c.col}" stroke="var(--bg)" stroke-width="2"/>`;
+    const d=new Date(c.start*1000);
+    rows+=`<div><i style="background:${c.col}"></i>${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} : <b style="display:inline">${G.abs?f1(v)+' °C':(v>=0?'+':'')+f1(v)+' °C'}</b>${best.on?'':' <span class="note">(arrêtée)</span>'}</div>`; }
+  $('hoverC').innerHTML=g;
+  const tip=$('tipC'); tip.innerHTML=`<b>Après ${fmtMin(m)}</b>`+rows; tip.hidden=false;
+  const tw=tip.offsetWidth; tip.style.left=Math.max(0,Math.min(svg.clientWidth-tw, px>svg.clientWidth/2?px-tw-12:px+12))+'px';
+}
+$('figC').addEventListener('pointermove',hoverCyc);
+$('figC').addEventListener('pointerdown',hoverCyc);
+$('figC').addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'){ $('tipC').hidden=true; const g=$('hoverC'); if(g) g.innerHTML=''; } });
 function renderCurves(){
   if(!$('t-courbes').classList.contains('sel')) return;
   [...$('spanSeg').children].forEach(b=>b.classList.toggle('sel',+b.dataset.span===span));
   drawHist();
-  const C=cycles(HIST); drawCycles(C);
+  const names=(S&&S.s||[]).map(s=>s&&s.n), present=[0,1].filter(i=>HIST.some(p=>p.s[i]!==null));
+  const prI = S&&S.cfg&&S.cfg.src!=='avg' ? S.cfg.pr : -1, curS = cycSens===null ? prI : cycSens;
+  $('cycSensSeg').innerHTML = present.map(i=>`<button data-csens="${i}" class="${curS===i?'sel':''}">${esc(names[i]||'Sonde '+(i+1))}</button>`).join('');
+  $('cycSensSeg').hidden = present.length<2;
+  [...$('cycModeSeg').children].forEach(b=>b.classList.toggle('sel',b.dataset.cmode===cycMode));
+  const C=cycles(HIST, cycGetter()); drawCycles(C);
   const fmtD=m=>m<60?Math.round(m)+' min':Math.floor(m/60)+' h '+String(Math.round(m%60)).padStart(2,'0');
   const sg=v=>(v>=0?'+':'')+f1(v)+' °C';
   $('cycList').innerHTML = C.length ? `<b>Derniers démarrages</b>`+C.slice(0,8).map((c,i)=>{ const d=new Date(c.start*1000);
@@ -616,6 +672,9 @@ document.addEventListener('click', e=>{
   else if(d.en!==undefined){ const s=S.s.map(x=>x&&{...x}); s[+d.en].e = s[+d.en].e?0:1; send({s}); sDraft=null; }
   else if(d.sec){ S.cfg.sec=d.sec; if(conn.mode==='demo') demo.cfg.sec=d.sec; renderReg(); send({cfg:{sec:d.sec}}); }
   else if(d.span){ span=+d.span; renderCurves(); }
+  else if(d.cmode){ cycMode=d.cmode; renderCurves(); }
+  else if(d.csens!==undefined){ cycSens=+d.csens; cycHidden.clear(); renderCurves(); }
+  else if(d.cyc){ const k=+d.cyc; cycHidden.has(k)?cycHidden.delete(k):cycHidden.add(k); renderCurves(); }
   else if(d.day!==undefined){ selDay=+d.day; renderProg(); }
   else if(d.del!==undefined){ const pl=parseDay(progDraft.d[selDay]); pl.splice(+d.del,1); progDraft.d[selDay]=fmtDay(pl); progDraft.dirty=true; renderProg(); }
   else if(b.id==='addPl'){ const pl=parseDay(progDraft.d[selDay]); const last=pl.length?pl[pl.length-1].b:'06:00'; pl.push({a:last,b:last<'22:00'?'22:00':'23:30',m:'C'}); progDraft.d[selDay]=fmtDay(pl); progDraft.dirty=true; renderProg(); }
