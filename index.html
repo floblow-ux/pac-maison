@@ -122,7 +122,11 @@ nav a.sel{color:var(--mode);font-weight:600}
 .fig{position:relative;height:230px;margin-top:6px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig.sm{height:190px}
 .fig.xs{height:120px;margin-top:2px}
-#figC{touch-action:pan-y;height:250px}
+#figC{touch-action:pan-y;height:300px}
+#figC text{font-size:12.5px}
+#cycCard:fullscreen{background:var(--bg);padding:14px;overflow:auto}
+#cycCard:fullscreen #figC{height:calc(100vh - 170px);min-height:240px}
+@media(min-width:700px){#figC{height:340px}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{min-height:32px;border-radius:99px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 16%,var(--bg));padding:0 10px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
 .chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
@@ -225,14 +229,14 @@ nav a.sel{color:var(--mode);font-weight:600}
     </div>
     <h2>Montées en température</h2>
     <p class="lead">Chaque courbe part du démarrage de la PAC (●). Trait plein : PAC en marche ; ■ : arrêt ; pointillé : les 2 h qui suivent l'arrêt (inertie du plancher).</p>
-    <div class="card">
+    <div class="card" id="cycCard">
       <div class="row" style="flex-wrap:wrap;gap:6px">
         <div class="seg sm" id="cycModeSeg" style="flex:1;min-width:200px"><button data-cmode="d">Gain depuis le départ</button><button data-cmode="a">Température réelle</button></div>
         <div class="seg sm" id="cycSensSeg" style="flex:1;min-width:160px"></div>
       </div>
       <div class="chips" id="cycChips"></div>
       <div class="fig" id="figC"><svg id="svgC" role="img" aria-label="Courbes de montée en température"></svg><div class="tip" id="tipC" hidden></div></div>
-      <p class="note" style="margin:2px 0 0">Touchez les dates pour afficher ou masquer une chauffe ; glissez sur le graphique pour comparer à durée égale.</p>
+      <div class="row" style="margin-top:4px"><p class="note" style="margin:0">Touchez une date pour l'afficher ou la masquer ; glissez sur le graphique pour comparer.</p><button class="btn ghost" id="cycFull" style="min-height:34px;flex:none">⤢ Plein écran</button></div>
     </div>
     <div class="card" id="cycList"></div>
   </section>
@@ -586,7 +590,7 @@ function hoverHist(ev){
 $('figH').addEventListener('pointermove',hoverHist);
 $('figH').addEventListener('pointerdown',hoverHist);
 $('figH').addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'){ $('tipH').hidden=true; const g=$('hoverH'); if(g) g.innerHTML=''; } });
-let cycMode='d', cycSens=null, cycHidden=new Set(), cycGeo=null;
+let cycMode='d', cycSens=null, cycHidden=new Set(), cycGeo=null, cycTouched=false;
 const fmtMin=m=>{ m=Math.round(m); return Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):''); };
 function cycGetter(){
   const pr = S&&S.cfg ? (S.cfg.src==='avg'?-1:S.cfg.pr) : 0;
@@ -597,29 +601,34 @@ function drawCycles(C){
   const svg=$('svgC'), W=svg.clientWidth, Hh=svg.clientHeight; if(!W) return;
   $('tipC').hidden=true;
   const all=C.slice(0,6).map((c,i)=>({...c,col:CYC_COL[i]}));
+  if(!cycTouched){ cycHidden.clear(); all.slice(3).forEach(c=>cycHidden.add(c.start)); }   // 3 dernières par défaut
   $('cycChips').innerHTML = all.map(c=>{ const d=new Date(c.start*1000); return `<button class="chip ${cycHidden.has(c.start)?'off':''}" style="--c:${c.col}" data-cyc="${c.start}"><i></i>${d.toLocaleDateString('fr-FR',{weekday:'short'})} ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</button>`; }).join('');
   const cs=all.filter(c=>!cycHidden.has(c.start));
   if(!cs.length){ svg.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle">${all.length?'Touchez une date pour afficher sa courbe.':'Aucun démarrage de la PAC enregistré pour l’instant.'}</text>`; cycGeo=null; return; }
   const abs=cycMode==='a', val=p=>abs?p.a:p.y;
-  const L=46,R=12,Tp=12,B=34;
+  const narrow=W<520, L=narrow?40:46, R=narrow?44:56, Tp=14, B=34;
   const maxX=Math.max(60,...cs.flatMap(c=>c.pts.map(p=>p.x)));
   const ys=cs.flatMap(c=>c.pts.map(val)).concat(abs?cs.map(c=>c.sp).filter(v=>v!==null):[0]);
   const lo=Math.floor((Math.min(...ys)-.2)*2)/2, hi=Math.ceil((Math.max(...ys)+.2)*2)/2;
   const X=m=>L+m/maxX*(W-L-R), Y=v=>Tp+(hi-v)/(hi-lo)*(Hh-Tp-B);
   let g='';
   for(const v of axisTicks(lo,hi,5)) g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${!abs&&v===0?'var(--mut)':'var(--line)'}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${!abs&&v>0?'+':''}${String(v).replace('.',',')} °C</text>`;
-  const st = maxX>480?120:maxX>240?60:30;
+  const st = (narrow&&maxX>240)||maxX>480 ? 120 : maxX>240 ? 60 : 30;
   for(let m=0;m<=maxX+1;m+=st){ const x=X(m); g+=`<line x1="${x}" x2="${x}" y1="${Tp}" y2="${Hh-B}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${x}" y="${Hh-B+15}" text-anchor="middle">${fmtMin(m)}</text>`; }
   g+=`<text x="${W-R}" y="${Hh-4}" text-anchor="end">durée depuis le démarrage</text>`;
   if(abs){ const sp=cs[0].sp; if(sp!==null) g+=`<line x1="${L}" x2="${W-R}" y1="${Y(sp)}" y2="${Y(sp)}" stroke="var(--mut)" stroke-dasharray="5 4"/><text x="${W-R}" y="${Y(sp)-4}" text-anchor="end">consigne ${f1(sp)} °C</text>`; }
   cs.slice().reverse().forEach(c=>{
-    const w=c===cs[0]?3:2;
+    const w=c===cs[0]?3.6:2.8;
     const seg=(pts,dash)=>pts.length>1?`<path d="${pts.map((p,k)=>(k?'L':'M')+X(p.x).toFixed(1)+' '+Y(val(p)).toFixed(1)).join('')}" fill="none" stroke="${c.col}" stroke-width="${w}" ${dash?'stroke-dasharray="4 4" opacity=".75"':''} stroke-linejoin="round" stroke-linecap="round"/>`:'';
     const onP=c.pts.filter(p=>p.on), offP=c.pts.filter(p=>!p.on);
     g+=seg(onP,false)+seg(onP.length?[onP[onP.length-1],...offP]:offP,true);
     if(c.ended && onP.length && offP.length){ const p=offP[0]; g+=`<rect x="${X(p.x)-4}" y="${Y(val(p))-4}" width="8" height="8" fill="var(--bg)" stroke="${c.col}" stroke-width="2"/>`; }
-    const p0=c.pts[0]; if(p0) g+=`<circle cx="${X(0)}" cy="${Y(val(p0))}" r="3.5" fill="${c.col}"/>`;
+    const p0=c.pts[0]; if(p0) g+=`<circle cx="${X(0)}" cy="${Y(val(p0))}" r="4.5" fill="${c.col}"/>`;
   });
+  // étiquettes directes : gain et durée au moment de l'arrêt (ou au dernier point)
+  const labs=cs.map(c=>{ const onP=c.pts.filter(p=>p.on), e=onP.length?onP[onP.length-1]:c.pts[c.pts.length-1]; return e?{c,x:X(e.x),y:Y(val(e)),txt:(abs?f1(val(e))+'°':(val(e)>=0?'+':'')+f1(val(e))+'°')+' · '+fmtMin(e.x)}:null; }).filter(Boolean).sort((a,b)=>a.y-b.y);
+  for(let k=1;k<labs.length;k++) if(labs[k].y-labs[k-1].y<15) labs[k].y=labs[k-1].y+15;
+  for(const l of labs){ const right=l.x+8+l.txt.length*6.6<W; g+=`<text x="${right?l.x+8:l.x-8}" y="${l.y-6}" text-anchor="${right?'start':'end'}" style="fill:${l.c.col};font-weight:700;paint-order:stroke;stroke:var(--sf);stroke-width:4px">${esc(l.txt)}</text>`; }
   g+=`<g id="hoverC"></g>`;
   svg.innerHTML=g;
   cycGeo={cs,X,Y,val,abs,L,R,W,maxX};
@@ -662,6 +671,7 @@ function renderCurves(){
       <div><b>${sg(c.peak)}</b><span>${rate}</span></div></div>`; }).join('')
     : '<span class="note">Les démarrages apparaîtront ici dès que la PAC aura tourné.</span>';
 }
+document.addEventListener('fullscreenchange',()=>{ const f=!!document.fullscreenElement; $('cycFull').textContent=f?'✕ Fermer':'⤢ Plein écran'; requestAnimationFrame(renderCurves); });
 const roC=new ResizeObserver(()=>renderCurves()); roC.observe($('figH')); roC.observe($('figC')); roC.observe($('figR'));
 
 /* ---------- Actions ---------- */
@@ -673,8 +683,9 @@ document.addEventListener('click', e=>{
   else if(d.sec){ S.cfg.sec=d.sec; if(conn.mode==='demo') demo.cfg.sec=d.sec; renderReg(); send({cfg:{sec:d.sec}}); }
   else if(d.span){ span=+d.span; renderCurves(); }
   else if(d.cmode){ cycMode=d.cmode; renderCurves(); }
-  else if(d.csens!==undefined){ cycSens=+d.csens; cycHidden.clear(); renderCurves(); }
-  else if(d.cyc){ const k=+d.cyc; cycHidden.has(k)?cycHidden.delete(k):cycHidden.add(k); renderCurves(); }
+  else if(d.csens!==undefined){ cycSens=+d.csens; cycTouched=false; renderCurves(); }
+  else if(b.id==='cycFull'){ const el=$('cycCard'); try{ if(document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen().then(()=>{ try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }).catch(()=>toast('Plein écran indisponible : tournez le téléphone')); }catch(e){ toast('Plein écran indisponible'); } }
+  else if(d.cyc){ cycTouched=true; const k=+d.cyc; cycHidden.has(k)?cycHidden.delete(k):cycHidden.add(k); renderCurves(); }
   else if(d.day!==undefined){ selDay=+d.day; renderProg(); }
   else if(d.del!==undefined){ const pl=parseDay(progDraft.d[selDay]); pl.splice(+d.del,1); progDraft.d[selDay]=fmtDay(pl); progDraft.dirty=true; renderProg(); }
   else if(b.id==='addPl'){ const pl=parseDay(progDraft.d[selDay]); const last=pl.length?pl[pl.length-1].b:'06:00'; pl.push({a:last,b:last<'22:00'?'22:00':'23:30',m:'C'}); progDraft.d[selDay]=fmtDay(pl); progDraft.dirty=true; renderProg(); }
