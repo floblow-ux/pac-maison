@@ -1,5 +1,5 @@
 // Cache de l'appli pour un démarrage instantané ; les données passent toujours en direct (MQTT).
-const V = 'pac-v7';
+const V = 'pac-v8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

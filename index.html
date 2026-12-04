@@ -121,6 +121,11 @@ nav a.sel{color:var(--mode);font-weight:600}
 .tab{display:none}.tab.sel{display:block}
 .fig{position:relative;height:230px;margin-top:6px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig.sm{height:190px}
+.fig.xs{height:120px;margin-top:2px}
+#figH,#figR{touch-action:pan-y}
+.tip{position:absolute;top:4px;z-index:2;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:13px;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;min-width:150px}
+.tip b{display:block;font-size:14px}
+.tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
 .fig text{font:11px Outfit,system-ui,sans-serif;fill:var(--mut)}
 .cyc{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;align-items:center;font-size:14px;padding:7px 0;border-bottom:1px solid var(--line)}
 .cyc:last-child{border-bottom:0}.cyc i{display:inline-block;width:10px;height:10px;border-radius:3px}
@@ -207,8 +212,10 @@ nav a.sel{color:var(--mode);font-weight:600}
     <h1>Courbes</h1>
     <p class="lead" id="cLead">Températures et périodes de chauffe enregistrées par le relais.</p>
     <div class="card">
-      <div class="row"><b>Historique</b><div class="seg sm" id="spanSeg" style="width:170px"><button data-span="12">12 h</button><button data-span="24">24 h</button><button data-span="36">36 h</button></div></div>
-      <div class="fig" id="figH"><svg id="svgH" role="img" aria-label="Historique des températures"></svg></div>
+      <div class="row" style="flex-wrap:wrap"><b>Historique</b><div class="seg sm" id="spanSeg" style="width:220px"><button data-span="6">6 h</button><button data-span="12">12 h</button><button data-span="24">24 h</button><button data-span="36">36 h</button></div></div>
+      <p class="note" style="margin:4px 0 0">Touchez ou glissez sur le graphique pour lire les valeurs à une heure précise.</p>
+      <div class="fig" id="figH"><svg id="svgH" role="img" aria-label="Historique des températures"></svg><div class="tip" id="tipH" hidden></div></div>
+      <div class="fig xs" id="figR"><svg id="svgR" role="img" aria-label="Vitesse de variation de la température"></svg></div>
       <div class="legend" id="legH"></div>
     </div>
     <h2>Montées en température</h2>
@@ -493,28 +500,79 @@ function cycles(H){
 }
 const CYC_COL=['var(--chaud)','#f08a5d','#e0a458','#9c89b8','#5fa8d3','#7a7f8c'];
 function axisTicks(lo,hi,n){ const step=Math.max(0.1,Math.ceil((hi-lo)/n*2)/2); const s=Math.ceil(lo/step)*step, r=[]; for(let v=s;v<=hi+1e-6;v+=step) r.push(Math.round(v*10)/10); return r; }
+const SC=['#2f7fd9','#0f9d8a'];
+let histGeo=null;
+function histSeries(H){
+  const names=(S&&S.s||[]).map(s=>s&&s.n), pr=S&&S.cfg?(S.cfg.src==='avg'?-1:S.cfg.pr):0;
+  const ser=[0,1].filter(i=>H.some(p=>p.s[i]!==null)).map(i=>({i,name:names[i]||'Sonde '+(i+1),col:SC[i],pri:i===pr,get:p=>p.s[i]}));
+  if(pr<0) ser.push({i:-1,name:'Moyenne',col:'var(--ink)',pri:true,get:p=>p.T});
+  if(!ser.length) ser.push({i:-1,name:'Référence',col:'var(--ink)',pri:true,get:p=>p.T});
+  return ser;
+}
 function drawHist(){
   const svg=$('svgH'), W=svg.clientWidth, Hh=svg.clientHeight; if(!W) return;
   const H=HIST.filter(p=>p.ts>=nowS()-span*3600);
-  if(H.length<2){ svg.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle">Historique en cours de constitution : un point toutes les 15 min.</text>`; $('legH').innerHTML=''; return; }
-  const L=34,R=8,Tp=8,B=22, x0=H[0].ts, x1=H[H.length-1].ts;
-  const names=(S&&S.s||[]).map(s=>s&&s.n);
-  const vals=H.flatMap(p=>[p.T,p.sp,...p.s]).filter(v=>v!==null);
-  let lo=Math.floor(Math.min(...vals)-.3), hi=Math.ceil(Math.max(...vals)+.3);
-  const X=t=>L+(t-x0)/(x1-x0||1)*(W-L-R), Y=v=>Tp+(hi-v)/(hi-lo)*(Hh-Tp-B);
+  $('tipH').hidden=true;
+  if(H.length<2){ svg.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle">Historique en cours de constitution : un point toutes les 15 min.</text>`; $('svgR').innerHTML=''; $('legH').innerHTML=''; histGeo=null; return; }
+  const ser=histSeries(H);
+  const L=40,R=10,Tp=16,B=26, x0=H[0].ts, x1=Math.max(H[H.length-1].ts, x0+1);
+  const vals=H.flatMap(p=>[p.sp,...ser.map(s=>s.get(p))]).filter(v=>v!==null);
+  const lo=Math.floor(Math.min(...vals)-.3), hi=Math.ceil(Math.max(...vals)+.3);
+  const X=t=>L+(t-x0)/(x1-x0)*(W-L-R), Y=v=>Tp+(hi-v)/(hi-lo)*(Hh-Tp-B);
   let g='';
-  for(let i=0;i<H.length-1;i++) if(H[i].on) g+=`<rect x="${X(H[i].ts)}" y="${Tp}" width="${Math.max(1,X(H[i+1].ts)-X(H[i].ts))}" height="${Hh-Tp-B}" fill="var(--chaud)" opacity=".13"/>`;
-  for(const v of axisTicks(lo,hi,4)) g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end">${String(v).replace('.',',')}°</text>`;
-  const stepH = span<=12?3:6; const first=Math.ceil(x0/3600/stepH)*stepH*3600;
-  for(let t=first;t<=x1;t+=stepH*3600){ const d=new Date(t*1000); g+=`<text x="${X(t)}" y="${Hh-6}" text-anchor="middle">${d.getHours()}h</text>`; }
-  const line=(get,col,dash,w)=>{ let d='',pen=false; for(const p of H){ const v=get(p); if(v===null){pen=false;continue;} d+=(pen?'L':'M')+X(p.ts).toFixed(1)+' '+Y(v).toFixed(1); pen=true; } return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="4 4"':''} stroke-linejoin="round"/>`; };
-  g+=line(p=>p.sp,'var(--mut)',true,1.5);
-  const sc=['#3d8bd9','#0f8f80'];
-  [0,1].forEach(i=>{ if(H.some(p=>p.s[i]!==null)) g+=line(p=>p.s[i],sc[i],false,1.6); });
-  g+=line(p=>p.T,'var(--ink)',false,2.2);
+  // périodes de chauffe : bandes + étiquette du gain
+  for(let i=0;i<H.length-1;i++){ if(!H[i].on) continue; let j=i; while(j+1<H.length-1&&H[j+1].on) j++;
+    const xa=X(H[i].ts), xb=X(H[j+1].ts);
+    g+=`<rect x="${xa}" y="${Tp}" width="${Math.max(2,xb-xa)}" height="${Hh-Tp-B}" fill="var(--chaud)" opacity=".16"/><rect x="${xa}" y="${Hh-B}" width="${Math.max(2,xb-xa)}" height="4" fill="var(--chaud)"/>`;
+    const k=ser.find(s=>s.pri)||ser[0], a=k.get(H[i]), b=k.get(H[j+1]);
+    if(a!==null&&b!==null&&xb-xa>34){ const d=b-a; g+=`<text x="${(xa+xb)/2}" y="${Tp-4}" text-anchor="middle" style="fill:var(--chaud);font-weight:600">${d>=0?'+':''}${f1(d)}°</text>`; }
+    i=j; }
+  // grille et unités
+  for(const v of axisTicks(lo,hi,5)) g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${String(v).replace('.',',')} °C</text>`;
+  const stepH = span<=6?1:span<=12?2:span<=24?4:6, first=Math.ceil(x0/3600/stepH)*stepH*3600;
+  for(let t=first;t<=x1;t+=stepH*3600){ const d=new Date(t*1000), x=X(t); g+=`<line x1="${x}" x2="${x}" y1="${Tp}" y2="${Hh-B}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${x}" y="${Hh-8}" text-anchor="middle">${String(d.getHours()).padStart(2,'0')}:00</text>`; }
+  const line=(get,col,dash,w)=>{ let d='',pen=false; for(const p of H){ const v=get(p); if(v===null){pen=false;continue;} d+=(pen?'L':'M')+X(p.ts).toFixed(1)+' '+Y(v).toFixed(1); pen=true; } return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="5 4"':''} stroke-linejoin="round" stroke-linecap="round"/>`; };
+  g+=line(p=>p.sp,'var(--mut)',true,1.4);
+  ser.slice().sort((a,b)=>a.pri-b.pri).forEach(s=>g+=line(s.get,s.col,false,s.pri?2.8:1.8));
+  g+=`<g id="hoverH"></g><rect x="${L}" y="0" width="${W-L-R}" height="${Hh}" fill="transparent" id="hitH"/>`;
   svg.innerHTML=g;
-  $('legH').innerHTML=`<span><i style="background:var(--ink)"></i>Référence</span>`+[0,1].filter(i=>H.some(p=>p.s[i]!==null)).map(i=>`<span><i style="background:${sc[i]}"></i>${esc(names[i]||'Sonde '+(i+1))}</span>`).join('')+`<span><i style="background:var(--mut)"></i>Consigne</span><span><i style="background:var(--chaud);opacity:.35"></i>PAC en marche</span>`;
+  histGeo={H,ser,X,Y,L,R,W,x0,x1};
+  $('legH').innerHTML=ser.map(s=>`<span><i style="background:${s.col}"></i>${esc(s.name)}${s.pri?' (régule)':''}</span>`).join('')+`<span><i style="background:var(--mut)"></i>Consigne</span><span><i style="background:var(--chaud);opacity:.5"></i>PAC en marche</span>`;
+  drawRate(H,ser,X,L,R);
 }
+function drawRate(H,ser,X,L,R){
+  const svg=$('svgR'), W=svg.clientWidth, Hh=svg.clientHeight; if(!W) return;
+  const k=ser.find(s=>s.pri)||ser[0], pts=H.filter(p=>k.get(p)!==null);
+  const r=[]; for(let i=1;i<pts.length;i++){ if(pts[i].ts-pts[i-1].ts>5400) continue;
+    let j=i-1; while(j>0 && pts[i].ts-pts[j-1].ts<=3600) j--;   // fenêtre glissante d'1 h pour lisser
+    const dt=(pts[i].ts-pts[j].ts)/3600; if(dt<0.4) continue;
+    r.push({a:pts[i-1].ts,b:pts[i].ts,v:(k.get(pts[i])-k.get(pts[j]))/dt,on:pts[i-1].on}); }
+  const m=Math.max(0.5,...r.map(x=>Math.abs(x.v))), Tp=14,B=6, Y=v=>Tp+(m-v)/(2*m)*(Hh-Tp-B);
+  let g=`<text x="${L}" y="10">Vitesse de variation (${esc(k.name)}), °C/h</text><line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mut)"/>`;
+  for(const v of [m,-m]) g+=`<text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v>0?'+':''}${f1(v)}</text>`;
+  for(const x of r){ const xa=X(x.a)+0.5, w=Math.max(1,X(x.b)-X(x.a)-1), y=Math.min(Y(0),Y(x.v)), hgt=Math.abs(Y(x.v)-Y(0));
+    g+=`<rect x="${xa}" y="${y}" width="${w}" height="${Math.max(1,hgt)}" rx="1" fill="${x.on?'var(--chaud)':'var(--nuit)'}" opacity="${x.on?0.9:0.55}"/>`; }
+  svg.innerHTML=g;
+}
+function hoverHist(ev){
+  if(!histGeo) return;
+  const svg=$('svgH'), rc=svg.getBoundingClientRect(), x=ev.clientX-rc.left, G=histGeo;
+  if(x<G.L-10||x>G.W-G.R+10){ return; }
+  let best=G.H[0]; for(const p of G.H) if(Math.abs(G.X(p.ts)-x)<Math.abs(G.X(best.ts)-x)) best=p;
+  const px=G.X(best.ts);
+  let g=`<line x1="${px}" x2="${px}" y1="14" y2="${svg.clientHeight-26}" stroke="var(--ink)" stroke-width="1"/>`;
+  G.ser.forEach(s=>{ const v=s.get(best); if(v!==null) g+=`<circle cx="${px}" cy="${G.Y(v)}" r="4.5" fill="${s.col}" stroke="var(--bg)" stroke-width="2"/>`; });
+  $('hoverH').innerHTML=g;
+  const d=new Date(best.ts*1000), tip=$('tipH');
+  tip.innerHTML=`<b>${d.toLocaleDateString('fr-FR',{weekday:'short'})} ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</b>`+
+    G.ser.map(s=>`<div><i style="background:${s.col}"></i>${esc(s.name)} : <b style="display:inline">${f1(s.get(best))} °C</b></div>`).join('')+
+    `<div><i style="background:var(--mut)"></i>Consigne : ${f1(best.sp)} °C</div><div><i style="background:var(--chaud)"></i>PAC : <b style="display:inline">${best.on?'en marche':'arrêtée'}</b></div>`;
+  tip.hidden=false;
+  const tw=tip.offsetWidth; tip.style.left=Math.max(0,Math.min(svg.clientWidth-tw, px>svg.clientWidth/2?px-tw-12:px+12))+'px';
+}
+$('figH').addEventListener('pointermove',hoverHist);
+$('figH').addEventListener('pointerdown',hoverHist);
+$('figH').addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'){ $('tipH').hidden=true; const g=$('hoverH'); if(g) g.innerHTML=''; } });
 function drawCycles(C){
   const svg=$('svgC'), W=svg.clientWidth, Hh=svg.clientHeight; if(!W) return;
   const cs=C.slice(0,6);
@@ -548,7 +606,7 @@ function renderCurves(){
       <div><b>${sg(c.peak)}</b><span>${rate}</span></div></div>`; }).join('')
     : '<span class="note">Les démarrages apparaîtront ici dès que la PAC aura tourné.</span>';
 }
-const roC=new ResizeObserver(()=>renderCurves()); roC.observe($('figH')); roC.observe($('figC'));
+const roC=new ResizeObserver(()=>renderCurves()); roC.observe($('figH')); roC.observe($('figC')); roC.observe($('figR'));
 
 /* ---------- Actions ---------- */
 document.addEventListener('click', e=>{
