@@ -389,7 +389,7 @@ async function start(){
     client = mqtt.connect(conn.url,{username:conn.user,password:conn.pass,clientId:'pac-app-'+Math.random().toString(16).slice(2,10),reconnectPeriod:5000,connectTimeout:8000});
   }catch(e){ setConn('Erreur',false); $('cMsg').textContent='Adresse invalide.'; return; }
   client.on('connect',()=>{ linkOk=true; setConn('Connecté',true); $('cMsg').textContent='Connecté au serveur. En attente de l’état du relais…'; client.subscribe(conn.pfx+'/state',{qos:1}); client.subscribe(conn.pfx+'/hist',{qos:0}); client.subscribe('#',{qos:0}); });
-  client.on('message',(tp,msg)=>{ const txt=msg.toString(); if(tp===conn.pfx+'/hist'){ try{ HIST=JSON.parse(txt).map(parseH).filter(Boolean); renderCurves(); }catch(e){} return; } logDiag(tp,txt); if(tp!==conn.pfx+'/state') return; try{ S=JSON.parse(txt); $('cMsg').textContent='Relais en ligne.'; render(); }catch(e){} });
+  client.on('message',(tp,msg)=>{ const txt=msg.toString(); if(tp===conn.pfx+'/hist'){ try{ let j=JSON.parse(txt); if(!Array.isArray(j)) j=j.h.slice(j.i).concat(j.h.slice(0,j.i)); HIST=j.map(parseH).filter(Boolean); renderCurves(); }catch(e){} return; } logDiag(tp,txt); if(tp!==conn.pfx+'/state') return; try{ S=JSON.parse(txt); $('cMsg').textContent='Relais en ligne.'; render(); }catch(e){} });
   client.on('close',()=>{ linkOk=false; setConn('Hors ligne',false); });
   client.on('error',e=>{ $('cMsg').textContent='Erreur : '+(e&&e.message||'connexion refusée')+'. Ici, dans Claude, les connexions externes sont bloquées : utilisez la version hébergée.'; });
 }

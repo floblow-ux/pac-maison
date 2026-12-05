@@ -24,9 +24,10 @@ var ST = {
   out: { on: false, eff: "", sp: null, T: null, why: "démarrage", sw: 0, fb: false }
 };
 var subs = [];
-// Historique : un point toutes les 15 min + à chaque commutation (~36 h glissantes)
+// Historique : un point toutes les 15 min + à chaque commutation (~24 h glissantes)
 // Format d'un point : "minuteUnix,Tref*10,consigne*10,marche,t1*10,t2*10"
-var HN = 160, H = [], hi = 0;
+// NB : 96 points maxi et publication en un seul JSON.stringify -> mémoire maîtrisée
+var HN = 96, H = [], hi = 0;
 var CFG_KEYS = ["m", "sc", "sn", "sv", "sf", "h", "hp", "src", "pr", "to", "vu", "sec", "fu"];
 var lastPub = "";
 
@@ -175,9 +176,10 @@ function histAdd() {
 }
 function histPublish() {
   if (!MQTT.isConnected()) return;
-  var n = hi < HN ? hi : HN, start = hi - n, out = "[";
-  for (var k = 0; k < n; k++) out += (k ? ",\"" : "\"") + H[(start + k) % HN] + "\"";
-  MQTT.publish(PFX + "/hist", out + "]", 0, true);
+  var st = Shelly.getComponentStatus("script:1");
+  if (st && st.mem_free < 6000) { print("mémoire basse, historique non publié"); return; }
+  // tableau circulaire publié tel quel : i = position du point le plus ancien
+  MQTT.publish(PFX + "/hist", JSON.stringify({ i: hi < HN ? 0 : hi % HN, h: H }), 0, true);
 }
 
 // ---------- Publication de l'état ----------
