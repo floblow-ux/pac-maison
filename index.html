@@ -221,8 +221,8 @@ nav a.sel{color:var(--mode);font-weight:600}
     <h1>Courbes</h1>
     <p class="lead" id="cLead">Températures et périodes de chauffe enregistrées par le relais.</p>
     <div class="card">
-      <div class="row" style="flex-wrap:wrap"><b>Historique</b><div class="seg sm" id="spanSeg" style="width:220px"><button data-span="6">6 h</button><button data-span="12">12 h</button><button data-span="24">24 h</button><button data-span="36">36 h</button></div></div>
-      <p class="note" style="margin:4px 0 0">Touchez ou glissez sur le graphique pour lire les valeurs à une heure précise.</p>
+      <div class="row" style="flex-wrap:wrap"><b>Historique</b><div class="seg sm" id="spanSeg" style="width:220px"><button data-span="3">3 h</button><button data-span="6">6 h</button><button data-span="12">12 h</button><button data-span="24">24 h</button></div></div>
+      <p class="note" style="margin:4px 0 0"><span id="histAvail"></span> Touchez ou glissez sur le graphique pour lire les valeurs.</p>
       <div class="fig" id="figH"><svg id="svgH" role="img" aria-label="Historique des températures"></svg><div class="tip" id="tipH" hidden></div></div>
       <div class="fig xs" id="figR"><svg id="svgR" role="img" aria-label="Vitesse de variation de la température"></svg></div>
       <div class="legend" id="legH"></div>
@@ -492,7 +492,7 @@ let HIST = [], span = 24;
 function parseH(l){ const a=String(l).split(','); const n=x=>x===''||x===undefined?null:+x/10; if(!a[0]) return null; return {ts:+a[0]*60, T:n(a[1]), sp:n(a[2]), on:a[3]==='1', s:[n(a[4]),n(a[5])]}; }
 function demoHist(){
   const out=[], end=Math.floor(nowS()/900)*900; let T=19.2, on=false, heat=0;
-  for(let t=end-36*3600;t<=end;t+=900){
+  for(let t=end-24*3600;t<=end;t+=900){
     const d=new Date(t*1000), m=d.getHours()*60+d.getMinutes(), sp=((m>=360&&m<510)||(m>=1020&&m<1350))?20.5:18;
     if(T<sp-0.3) on=true; else if(T>=sp) on=false;
     heat += ((on?1:0)-heat)*0.35; T += heat*0.22 - (T-12)*0.012 + (Math.random()-.5)*0.04;
@@ -530,13 +530,17 @@ function drawHist(){
   const svg=$('svgH'), W=svg.clientWidth, Hh=svg.clientHeight; if(!W) return;
   const H=HIST.filter(p=>p.ts>=nowS()-span*3600);
   $('tipH').hidden=true;
+  if(HIST.length){ const d=new Date(HIST[0].ts*1000), hrs=(nowS()-HIST[0].ts)/3600;
+    $('histAvail').textContent=`Historique disponible depuis ${d.toLocaleDateString('fr-FR',{weekday:'short'})} ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} (${hrs<1?Math.round(hrs*60)+' min':Math.floor(hrs)+' h'} ; le relais garde 24 h).`; }
+  else $('histAvail').textContent='';
   if(H.length<2){ svg.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle">Historique en cours de constitution : un point toutes les 15 min.</text>`; $('svgR').innerHTML=''; $('legH').innerHTML=''; histGeo=null; return; }
   const ser=histSeries(H);
-  const L=40,R=10,Tp=16,B=26, x0=H[0].ts, x1=Math.max(H[H.length-1].ts, x0+1);
+  const L=40,R=10,Tp=16,B=26, x1=nowS(), x0=x1-span*3600;
   const vals=H.flatMap(p=>[p.sp,...ser.map(s=>s.get(p))]).filter(v=>v!==null);
   const lo=Math.floor(Math.min(...vals)-.3), hi=Math.ceil(Math.max(...vals)+.3);
   const X=t=>L+(t-x0)/(x1-x0)*(W-L-R), Y=v=>Tp+(hi-v)/(hi-lo)*(Hh-Tp-B);
   let g='';
+  if(H[0].ts>x0+600) g+=`<rect x="${L}" y="${Tp}" width="${X(H[0].ts)-L}" height="${Hh-Tp-B}" fill="var(--sf2)" opacity=".6"/>${X(H[0].ts)-L>130?`<text x="${(L+X(H[0].ts))/2}" y="${(Tp+Hh-B)/2}" text-anchor="middle">pas encore de données</text>`:''}`;
   // périodes de chauffe : bandes + étiquette du gain
   for(let i=0;i<H.length-1;i++){ if(!H[i].on) continue; let j=i; while(j+1<H.length-1&&H[j+1].on) j++;
     const xa=X(H[i].ts), xb=X(H[j+1].ts);
@@ -546,8 +550,8 @@ function drawHist(){
     i=j; }
   // grille et unités
   for(const v of axisTicks(lo,hi,5)) g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${String(v).replace('.',',')} °C</text>`;
-  const stepH = span<=6?1:span<=12?2:span<=24?4:6, first=Math.ceil(x0/3600/stepH)*stepH*3600;
-  for(let t=first;t<=x1;t+=stepH*3600){ const d=new Date(t*1000), x=X(t); g+=`<line x1="${x}" x2="${x}" y1="${Tp}" y2="${Hh-B}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${x}" y="${Hh-8}" text-anchor="middle">${String(d.getHours()).padStart(2,'0')}:00</text>`; }
+  const stepH = span<=3?0.5:span<=6?1:span<=12?2:4, first=Math.ceil(x0/3600/stepH)*stepH*3600;
+  for(let t=first;t<=x1;t+=stepH*3600){ const d=new Date(t*1000), x=X(t); g+=`<line x1="${x}" x2="${x}" y1="${Tp}" y2="${Hh-B}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${x}" y="${Hh-8}" text-anchor="middle">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</text>`; }
   const line=(get,col,dash,w)=>{ let d='',pen=false; for(const p of H){ const v=get(p); if(v===null){pen=false;continue;} d+=(pen?'L':'M')+X(p.ts).toFixed(1)+' '+Y(v).toFixed(1); pen=true; } return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="5 4"':''} stroke-linejoin="round" stroke-linecap="round"/>`; };
   g+=line(p=>p.sp,'var(--mut)',true,1.4);
   ser.slice().sort((a,b)=>a.pri-b.pri).forEach(s=>g+=line(s.get,s.col,false,s.pri?2.8:1.8));
