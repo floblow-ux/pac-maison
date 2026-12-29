@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#e8512c">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>PAC Maison</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -18,8 +19,8 @@
    COLOUR and TYPE: corail chaleur / indigo nuit / sarcelle vacances / ardoise arrêt ; Outfit
    LAYOUT: une colonne mobile, barre d'onglets en bas, cartes pleine largeur */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#111317);--sf:light-dark(#f3f3f5,#1b1e24);--sf2:light-dark(#e7e7eb,#262a32);
---ink:light-dark(#15171c,#eef0f4);--mut:light-dark(#5d6270,#9aa1af);--line:light-dark(#dcdde2,#2e333c);
+--bg:light-dark(#ffffff,#000000);--sf:light-dark(#f3f3f5,#17191e);--sf2:light-dark(#e7e7eb,#262a32);
+--ink:light-dark(#15171c,#eef0f4);--mut:light-dark(#5d6270,#a7aebc);--line:light-dark(#dcdde2,#2e333c);
 --chaud:#e8512c;--nuit:#3d55c9;--vac:#0f8f80;--off:#4d5566;--ok:#1f9d55;--warn:#d98a00;--bad:#d23b3b;
 --mode:var(--chaud)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -144,9 +145,26 @@ nav a.sel{color:var(--mode);font-weight:600}
 .savebar .btn{flex:1}
 #toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
 #toast.show{opacity:1;transform:translateX(-50%)}
+/* fond noir : la couleur du mode est éclaircie pour rester lisible */
+nav a.sel{color:color-mix(in srgb,var(--mode) 55%,#fff)}
+#sps [style*="color:var"]{filter:brightness(1.75)}
+/* maison : lumières, énergie, solaire (données relayées par la tablette) */
+#haut{display:flex;gap:6px;padding:8px 12px;max-width:640px;margin:0 auto}
+#haut a{flex:1;border-radius:12px;padding:6px 0 7px;font-size:13px;font-weight:500;background:var(--sf);color:var(--ink);text-decoration:none;text-align:center}
+#haut a.sel{background:var(--ink);color:var(--bg);font-weight:600}
+#haut svg{width:22px;height:22px;display:block;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lampe{border:0;border-radius:14px;background:var(--sf);min-height:88px;padding:10px 12px;text-align:left}
+.lampe svg{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.lampe b{display:block;font-size:17px;font-weight:600}.lampe span{font-size:13.5px;color:var(--mut)}
+.lampe.on{background:#ffc555;color:#2a1c00}.lampe.on span{color:#2a1c00}.lampe.on svg{fill:#fff3d1}.lampe.att{opacity:.65}
+.tu{margin:0!important}.tu b{display:block;font-size:22px;font-weight:600;line-height:1.25}.tu.fort{background:var(--ink);color:var(--bg)}.tu.fort .note{color:inherit}
+.bat svg{display:block;width:100%;margin-top:6px}.bat text{font:11.5px Outfit,system-ui,sans-serif;fill:var(--mut)}
+.lu{font-size:14px;font-weight:500;min-height:20px;margin:6px 0 0}
+#soAct{background:#ffc555;color:#2a1c00;font-weight:600}
 </style>
 </head>
 <body>
+<div id="haut"><a href="#ambiance" data-h="chauffage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 .3 2 1.2 3 2.2 3.2C10.7 8 11 5.5 12 3z"/></svg>Chauffage</a><a href="#lumieres" data-h="lumieres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 17c0-2.5-3.5-3.8-3.5-8a6 6 0 0 1 12 0c0 4.2-3.5 5.5-3.5 8zM10 20.5h4"/></svg>Lumières</a><a href="#energie" data-h="energie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V4M19 20V10"/></svg>Énergie</a><a href="#solaire" data-h="solaire"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>Solaire</a></div>
 <header class="hero" id="hero">
   <div class="wrap">
     <div class="top"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1 4 6.5 6.6 6.5 12.6A6.5 6.5 0 0 1 5.5 14c0-3.4 1.8-5.2 3.3-6.7.3 2.2 1.4 3.3 2.5 3.5C10.6 7 11 4.3 12 1.5z" fill="#fff"/><path d="M12 13c.5 1.8 2.6 2.8 2.6 5a2.6 2.6 0 0 1-5.2 0c0-1.4.9-2.3 1.6-3 .1.8.6 1.2 1 1.3-.3-1.2-.3-2.3 0-3.3z" fill="var(--mode)"/></svg><span><b>Flo App</b><small>PAC Maison</small></span></span><span class="chip" id="conn"><i class="dot"></i><span>Démo</span></span></div>
@@ -239,6 +257,33 @@ nav a.sel{color:var(--mode);font-weight:600}
       <div class="row" style="margin-top:4px"><p class="note" style="margin:0">Touchez une date pour l'afficher ou la masquer ; glissez sur le graphique pour comparer.</p><button class="btn ghost" id="cycFull" style="min-height:34px;flex:none">⤢ Plein écran</button></div>
     </div>
     <div class="card" id="cycList"></div>
+  </section>
+
+  <!-- LUMIERES -->
+  <section class="tab" id="t-lumieres">
+    <h1>Lumières</h1><p class="lead" id="liLead"></p><div class="warnbox" data-hors hidden></div>
+    <div class="spg"><button class="btn" data-sc="la" style="min-height:46px">Je suis là</button><button class="btn" data-sc="pars" style="min-height:46px">Je pars</button><button class="btn" data-sc="nuit" style="min-height:46px">Bonne nuit</button><button class="btn" data-sc="cine" style="min-height:46px">Cinéma</button></div>
+    <div class="row" style="margin:14px 0 8px"><h2 style="margin:0">Mes lampes</h2><button class="btn ghost" data-sc="tout">Tout éteindre</button></div>
+    <div class="spg" id="liG"></div>
+  </section>
+
+  <!-- ENERGIE -->
+  <section class="tab" id="t-energie">
+    <h1>Énergie</h1><div class="warnbox" data-hors hidden></div>
+    <div class="seg sm" id="enPer" style="margin:8px 0 10px"></div><div class="spg" id="enT"></div>
+    <div class="card bat" style="margin-top:8px"><b id="en1t"></b><div class="legend"><span><i style="background:#e8512c"></i>Heures de marche</span><span><i style="background:#2fa58c"></i>Euros</span></div><p class="lu" id="en1l"></p><div id="en1"></div></div>
+    <div class="card bat"><b id="en2t"></b><div class="legend"><span><i style="background:#c98a12"></i>kWh</span><span><i style="background:#2fa58c"></i>Euros</span></div><p class="lu" id="en2l"></p><div id="en2"></div></div>
+    <p class="note">Coûts estimés, sans l'abonnement. Touchez un bâton pour lire sa valeur.</p>
+  </section>
+
+  <!-- SOLAIRE -->
+  <section class="tab" id="t-solaire">
+    <div class="row" style="margin-top:12px"><div><h1 style="margin:0">Solaire</h1><span class="note" id="soQ"></span></div><button class="btn" id="soAct">Actualiser</button></div>
+    <div class="warnbox" data-hors hidden></div><div class="spg" id="soT" style="margin-top:10px"></div>
+    <div class="seg sm" id="soPer" style="margin:10px 0"></div>
+    <div class="card bat"><b id="so1t"></b><div class="legend"><span><i style="background:#c98a12"></i>kWh</span><span><i style="background:#2fa58c"></i>Euros économisés</span></div><p class="lu" id="so1l"></p><div id="so1"></div></div>
+    <div class="card bat"><b id="so2t"></b><div class="legend"><span><i style="background:#e8512c"></i>kWh</span><span><i style="background:#2fa58c"></i>Euros</span></div><p class="lu" id="so2l"></p><div id="so2"></div></div>
+    <p class="note">« Actualiser » demande à la tablette de lire l'onduleur : comptez une à deux minutes. Un relevé se fait aussi chaque nuit vers 3 h.</p>
   </section>
 
   <!-- REGLAGES -->
@@ -380,16 +425,16 @@ function logDiag(tp,txt){ diagLog.unshift({t:new Date().toLocaleTimeString('fr-F
 async function start(){
   if(client){ try{client.end(true)}catch(e){} client=null; linkOk=false; }
   clearInterval(demoTimer);
-  if(conn.mode==='demo'){ setConn('Démo',true); HIST=demoHist(); demoTick(); demoTimer=setInterval(demoTick,3000); return; }
-  HIST=[];
+  if(conn.mode==='demo'){ setConn('Démo',true); HIST=demoHist(); demoMaison(); demoTick(); demoTimer=setInterval(demoTick,3000); return; }
+  HIST=[]; MA={live:null,jours:{e:{},s:{}},etat:null}; renderMaison();
   S=null; render(); setConn('Connexion…',false); $('cMsg').textContent='';
   if(!conn.url){ setConn('Non configuré',false); $('cMsg').textContent='Renseignez l’adresse du serveur MQTT ci-dessus.'; return; }
   try{ await loadMqtt(); }catch(e){ setConn('Hors ligne',false); $('cMsg').textContent='Bibliothèque MQTT introuvable : ouvrez la version hébergée de l’appli.'; return; }
   try{
     client = mqtt.connect(conn.url,{username:conn.user,password:conn.pass,clientId:'pac-app-'+Math.random().toString(16).slice(2,10),reconnectPeriod:5000,connectTimeout:8000});
   }catch(e){ setConn('Erreur',false); $('cMsg').textContent='Adresse invalide.'; return; }
-  client.on('connect',()=>{ linkOk=true; setConn('Connecté',true); $('cMsg').textContent='Connecté au serveur. En attente de l’état du relais…'; client.subscribe(conn.pfx+'/state',{qos:1}); client.subscribe(conn.pfx+'/hist',{qos:0}); client.subscribe('#',{qos:0}); });
-  client.on('message',(tp,msg)=>{ const txt=msg.toString(); if(tp===conn.pfx+'/hist'){ try{ let j=JSON.parse(txt); if(!Array.isArray(j)) j=j.h.slice(j.i).concat(j.h.slice(0,j.i)); HIST=j.map(parseH).filter(Boolean); renderCurves(); }catch(e){} return; } logDiag(tp,txt); if(tp!==conn.pfx+'/state') return; try{ S=JSON.parse(txt); $('cMsg').textContent='Relais en ligne.'; render(); }catch(e){} });
+  client.on('connect',()=>{ linkOk=true; setConn('Connecté',true); $('cMsg').textContent='Connecté au serveur. En attente de l’état du relais…'; client.subscribe(conn.pfx+'/state',{qos:1}); client.subscribe(conn.pfx+'/hist',{qos:0}); ['live','jours','etat'].forEach(x=>client.subscribe(conn.pfx+'/maison/'+x,{qos:0})); client.subscribe('#',{qos:0}); });
+  client.on('message',(tp,msg)=>{ const txt=msg.toString(); if(tp.startsWith(conn.pfx+'/maison/')){ maisonMsg(tp.slice(conn.pfx.length+8),txt); return; } if(tp===conn.pfx+'/hist'){ try{ let j=JSON.parse(txt); if(!Array.isArray(j)) j=j.h.slice(j.i).concat(j.h.slice(0,j.i)); HIST=j.map(parseH).filter(Boolean); renderCurves(); }catch(e){} return; } logDiag(tp,txt); if(tp!==conn.pfx+'/state') return; try{ S=JSON.parse(txt); $('cMsg').textContent='Relais en ligne.'; render(); }catch(e){} });
   client.on('close',()=>{ linkOk=false; setConn('Hors ligne',false); });
   client.on('error',e=>{ $('cMsg').textContent='Erreur : '+(e&&e.message||'connexion refusée')+'. Ici, dans Claude, les connexions externes sont bloquées : utilisez la version hébergée.'; });
 }
@@ -721,9 +766,96 @@ document.addEventListener('change', e=>{
 });
 document.addEventListener('input', e=>{ const d=e.target.dataset; if(d.sf){ sDraft.s[+d.si][d.sf]=e.target.value; sDraft.dirty=true; $('sBar').hidden=false; } });
 
+/* ---------- Maison : lampes, énergie, solaire, relayés par la tablette ---------- */
+let MA={live:null,jours:{e:{},s:{}},etat:null}, enP='7j', soP='7j', enSel=null, soSel=null, solT=0;
+const attente={};
+const PERS=[['7j','7 j','7 jours',7,'j'],['1','1 mois','1 mois',30,'j'],['2','2 mois','2 mois',9,'s'],['3','3 mois','3 mois',13,'s'],['6','6 mois','6 mois',6,'m'],['12','12 m','12 mois',12,'m']];
+const JR=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'], MO=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const cleJ=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const nb=(x,n)=>x.toFixed(n).replace('.',','), eu=x=>nb(x,2)+' €', kwh=x=>nb(x,x>=100?0:x>=10?1:2)+' kWh', wa=x=>Math.round(x).toLocaleString('fr-FR')+' W';
+const dur=s=>{ const m=Math.round(s/60); return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):''); };
+function maisonMsg(tp,txt){
+  try{
+    if(tp==='etat') MA.etat=txt;
+    else if(tp==='live'){ const o=JSON.parse(txt); if(!o||!Array.isArray(o.l)) return; const av=MA.live; MA.live=o; if(nowS()-o.ts<90) MA.etat='1'; (o.l).forEach(l=>{ const a=attente[l.i]; if(a&&(!!l.on===a.on||l.e||Date.now()-a.t>8000)) delete attente[l.i]; });
+      if(solT&&!o.lit&&av){ if(o.serr){ toast('Onduleur : '+o.serr); solT=0; } else if(o.sx&&(!av.sx||o.sx.t>av.sx.t)){ toast('Onduleur relevé'); solT=0; } } }
+    else if(tp==='jours'){ const o=JSON.parse(txt); MA.jours={e:o.e||{},s:o.s||{}}; }
+    else return;
+  }catch(e){ return; }
+  renderMaison();
+}
+const horsLigne=()=>conn.mode==='live' && (!linkOk || !MA.live || MA.etat==='0' && !solT && !MA.live.lit || nowS()-MA.live.ts>(solT||MA.live.lit?300:200));
+function ordre(o){
+  if(conn.mode==='demo'){ demoOrdre(o); return true; }
+  if(!client||!linkOk){ toast('Pas de connexion'); return false; }
+  if(horsLigne()){ toast('La tablette ne répond pas'); return false; }
+  client.publish(conn.pfx+'/maison/cmd', JSON.stringify({...o,id:Math.random().toString(36).slice(2,12),ts:nowS()}),{qos:1}); return true;
+}
+function lampe(i){ const l=MA.live&&MA.live.l.find(x=>x.i===i); if(!l) return; const on=!(attente[i]?attente[i].on:l.on); if(!ordre({a:'lampe',i,on:on?1:0})) return;
+  if(conn.mode==='live'){ attente[i]={on,t:Date.now()}; setTimeout(()=>{ if(attente[i]&&Date.now()-attente[i].t>8000){ delete attente[i]; toast(solT?'La tablette lit l’onduleur, réessayez dans un instant':'Pas de réponse de la lampe'); renderMaison(); } },8300); } renderMaison(); }
+function scene(s){ if(s==='cine'&&MA.live&&!MA.live.cine){ toast('Choisissez d’abord la lampe Cinéma sur la tablette'); return; } if(ordre({a:'scene',s})) toast({la:'Lumières allumées',pars:'Lumières éteintes, chauffage en Nuit',nuit:'Bonne nuit',cine:'Mode Cinéma',tout:'Tout s’éteint'}[s]); }
+const jE=k=>MA.live&&MA.live.k===k&&MA.live.je||MA.jours.e[k], jS=k=>MA.live&&MA.live.k===k&&MA.live.js||MA.jours.s[k];
+function cumulM(a,b){ const o={ob:0,on:0,de:0,hc:0,eP:null,wh:null,eL:null,p:0,x:0,a:0,ac:0,b:0,s:0};
+  for(let d=a;d<b;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){ const k=cleJ(d), e=jE(k), s=jS(k);
+    if(e){ if(e[1]){ o.ob++; o.on+=e[0]; o.de+=e[2]; o.hc+=e[3]; if(e[4]!==null) o.eP=(o.eP||0)+e[4]; } if(e[5]!==null){ o.wh=(o.wh||0)+e[5]; o.eL=(o.eL||0)+(e[6]||0); } }
+    if(s){ o.s++; ['p','x','a','ac','b'].forEach((n,i)=>o[n]+=s[i]||0); } }
+  return o; }
+function serieM(p){ const q=PERS.find(x=>x[0]===p), d=new Date(), Y=d.getFullYear(), m=d.getMonth(), j=d.getDate(), lun=j-(d.getDay()+6)%7, r=[];
+  for(let i=q[3]-1;i>=0;i--){ const a=q[4]==='j'?new Date(Y,m,j-i):q[4]==='s'?new Date(Y,m,lun-7*i):new Date(Y,m-i,1), b=q[4]==='j'?new Date(Y,m,j-i+1):q[4]==='s'?new Date(Y,m,lun-7*i+7):new Date(Y,m-i+1,1), o=cumulM(a,b), M=MO[a.getMonth()];
+    o.k=cleJ(a); o.n=q[4]==='m'?M.slice(0,M.startsWith('jui')?4:3):q[4]==='s'?a.getDate()+'/'+(a.getMonth()+1):q[3]===7?JR[a.getDay()].slice(0,2):''+a.getDate(); o.lib=q[4]==='m'?M[0].toUpperCase()+M.slice(1)+' '+a.getFullYear():(q[4]==='s'?'Semaine du':JR[a.getDay()])+' '+a.getDate()+' '+M; r.push(o); }
+  return r; }
+const parQ=p=>({j:' par jour',s:' par semaine',m:' par mois'})[PERS.find(x=>x[0]===p)[4]];
+const rondM=m=>{ const e=10**Math.floor(Math.log10(m)); return ([1,1.2,1.6,2,2.4,3,4,5,6,8].find(c=>c*e>=m*.999)||10)*e; };
+function batonsM(id,a,sel,coul,q,e){
+  const W=326,H=132,g=30,dr=40,p=(W-g-dr)/a.length,y0=H-18,h=y0-10, eur=a.some(x=>e(x)!==null), mq=rondM(Math.max(...a.map(x=>q(x)||0))||1), me=rondM(Math.max(...a.map(x=>e(x)||0))||1), l=Math.min(15,p*(eur?.4:.6)), n=x=>String(+x.toFixed(3)).replace('.',',');
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${$(id+'t').textContent}"><rect x="${g+p*a.indexOf(sel)}" y="0" width="${p}" height="${H}" rx="5" fill="var(--sf2)"/>`;
+  [0,.5,1].forEach(f=>{ const y=y0-h*f; s+=`<path d="M${g} ${y}H${W-dr}" stroke="var(--line)"/><text x="${g-5}" y="${y+4}" text-anchor="end">${n(mq*f)}</text>`+(eur?`<text x="${W-dr+5}" y="${y+4}">${n(me*f)} €</text>`:''); });
+  const un=(x,v,m,c)=>{ if(!v) return; const b=h*v/m,r=Math.min(3,b,l/2); s+=`<path fill="${c}" d="M${x} ${y0}V${y0-b+r}q0-${r} ${r}-${r}h${l-2*r}q${r} 0 ${r} ${r}V${y0}z"/>`; };
+  a.forEach((x,i)=>{ const c=g+p*(i+.5); if(eur){ un(c-l-.75,q(x),mq,coul); un(c+.75,e(x),me,'#2fa58c'); } else un(c-l/2,q(x),mq,coul); if(a.length<=9||a.length===12||(a.length-1-i)%(a.length>20?5:2)===0) s+=`<text x="${c}" y="${H-4}" text-anchor="middle">${a.length===12?x.n[0].toUpperCase():x.n}</text>`; });
+  a.forEach((x,i)=>{ s+=`<rect data-bk="${x.k}" data-bi="${id.slice(0,2)}" x="${g+p*i}" y="0" width="${p}" height="${H}" fill="transparent"/>`; });
+  $(id).innerHTML=s+'</svg>';
+}
+const tuile=(t,v,d,c='')=>`<div class="card tu ${c}"><span class="note">${t}</span><b>${v}</b><span class="note">${d||'&nbsp;'}</span></div>`;
+const segM=(id,p,l,at)=>{ $(id).innerHTML=l.map(x=>`<button class="${x[0]===p?'sel':''}" data-${at}="${x[0]}">${at==='sop'?x[2]:x[1]}</button>`).join(''); };
+function renderMaison(){
+  const L=MA.live, hors=horsLigne(), d=new Date(), J0=new Date(d.getFullYear(),d.getMonth(),d.getDate()), J1=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+  document.querySelectorAll('[data-hors]').forEach(e=>{ e.hidden=!hors; e.textContent=!linkOk?'Connexion au serveur en cours…':!L?'La tablette n’est pas encore reliée. Dans l’appli Maison de la tablette : Réglages, puis « Téléphone ».':`Tablette hors ligne, dernières nouvelles ${ago(L.ts)}. Vérifiez qu’elle est allumée avec l’appli Maison ouverte.`; });
+  const l=L?L.l:[], etat=x=>attente[x.i]?attente[x.i].on:!!x.on, n=l.filter(x=>etat(x)&&!x.e).length;
+  $('liLead').textContent=L?(n?n+(n>1?' allumées':' allumée'):'Toutes éteintes'):'';
+  $('liG').innerHTML=l.map(x=>`<button class="lampe ${etat(x)&&!x.e?'on':''} ${attente[x.i]?'att':''}" data-lampe="${esc(x.i)}" aria-pressed="${etat(x)}"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M16 31c0-4-6-7-6-14a12 12 0 0 1 24 0c0 7-6 10-6 14z"/><path d="M17 37h10"/></svg><b>${esc(x.n)}</b><span>${x.e?esc(x.e):etat(x)?'Allumée':'Éteinte'}</span></button>`).join('')||'<p class="note">Aucune lampe reçue.</p>';
+  // énergie
+  const a=cumulM(J0,J1), m=cumulM(new Date(d.getFullYear(),d.getMonth(),1),new Date(d.getFullYear(),d.getMonth()+1,1)), hc=o=>o.on?Math.round(o.hc/o.on*100)+' % en creuses':'';
+  $('enT').innerHTML=tuile("PAC aujourd'hui",dur(a.on),a.eP===null?hc(a):eu(a.eP)+(a.on?', '+hc(a):''))+tuile('PAC ce mois-ci',dur(m.on),m.eP===null?hc(m):eu(m.eP)+(m.on?', '+hc(m):''))+tuile('Éclairage ce mois-ci',m.wh===null?'--':kwh(m.wh/1000),m.eL===null?'':eu(m.eL)+(L&&L.w!==null&&L.w!==undefined?', '+L.w+' W en ce moment':''))+tuile('PAC + éclairage',m.eP===null?'--':eu(m.eP+(m.eL||0)),'ce mois-ci','fort');
+  segM('enPer',enP,PERS,'enp'); const A=serieM(enP), s=A.find(x=>x.k===enSel)||A[A.length-1];
+  $('en1t').textContent='PAC'+parQ(enP); $('en2t').textContent='Éclairage'+parQ(enP);
+  $('en1l').textContent=s.lib+' : '+(s.ob?dur(s.on)+(s.eP===null?'':', '+eu(s.eP)):'pas de relevé'); $('en2l').textContent=s.lib+' : '+(s.wh===null?'pas de relevé':kwh(s.wh/1000)+', '+eu(s.eL));
+  batonsM('en1',A,s,'#e8512c',x=>x.ob?x.on/3600:null,x=>x.eP); batonsM('en2',A,s,'#c98a12',x=>x.wh===null?null:x.wh/1000,x=>x.eL);
+  // solaire
+  const x=L&&L.sx, lit=!!(solT||L&&L.lit), hp=(L&&L.hp||23.76)/100; $('soAct').disabled=lit; $('soAct').textContent=lit?'Lecture…':'Actualiser';
+  if(x){ const t=new Date(x.t*1000); $('soQ').textContent='relevé '+(cleJ(t)===cleJ(d)?'à ':'le '+t.getDate()+' '+MO[t.getMonth()]+' à ')+t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); } else $('soQ').textContent='pas encore de relevé';
+  $('soT').innerHTML=tuile('Panneaux',x?wa(x.pv):'--','en production')+tuile('Maison',x?wa(x.mai):'--',x?(x.res<-30?wa(-x.res)+' partent au réseau':wa(Math.max(0,x.res))+' achetés'):'')+`<div class="card tu"><span class="note">Batterie</span><b>${x?Math.round(x.soc)+' %':'--'}</b><span class="note">${x?(x.bat>30?'en charge, '+wa(x.bat):x.bat<-30?'alimente la maison':'au repos')+', '+nb(x.soc*.085,1)+' kWh':''}</span><div class="bar" style="height:6px"><i style="width:${x?x.soc:0}%"></i></div></div>`+tuile("Acheté aujourd'hui",a.s?eu(a.ac):'--',a.s?kwh(a.a):'');
+  const PS=PERS.filter(q=>['7j','1','3','12'].includes(q[0])); segM('soPer',soP,PS,'sop'); const B=serieM(soP), z=B.find(q=>q.k===soSel)||B[B.length-1], ec=q=>q.s?Math.max(0,q.p-q.x)*hp:null;
+  $('so1t').textContent='Production'+parQ(soP); $('so2t').textContent='Acheté au réseau'+parQ(soP);
+  $('so1l').textContent=z.lib+' : '+(z.s?kwh(z.p)+', '+eu(ec(z))+' économisés':'pas de relevé'); $('so2l').textContent=z.lib+' : '+(z.s?kwh(z.a)+', '+eu(z.ac):'pas de relevé');
+  batonsM('so1',B,z,'#c98a12',q=>q.s?q.p:null,ec); batonsM('so2',B,z,'#e8512c',q=>q.s?q.a:null,q=>q.s?q.ac:null);
+}
+function demoMaison(){ const e={},s={}; for(let i=100;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const T=6+4*Math.sin(i/4), on=Math.round((18-T)*.55*3600), hc=Math.round(on*.3), p=5+3.5*Math.sin(i*1.3), a=13-p*.5; e[cleJ(d)]=[on,1,7,hc,+((hc*.1774+(on-hc)*.2376)/3600*2.95).toFixed(3),300+20*(i%5),.068+.004*(i%5),T]; s[cleJ(d)]=[p,Math.max(0,p-8)*.5,a,+(a*.217).toFixed(3),0]; }
+  MA={etat:'1',jours:{e,s},live:{ts:nowS(),k:'',l:['Salon','Cuisine','Bureau','Entrée','Chambre','Terrasse'].map((n,i)=>({i:'d'+i,n,on:i%2?0:i<3?1:0,e:''})),w:18,cine:1,lit:0,serr:'',hp:23.76,sx:{t:nowS()-600,pv:2150,mai:900,res:0,bat:1190,soc:58}}}; renderMaison(); }
+function demoOrdre(o){ const l=MA.live.l; if(o.a==='lampe') l.find(x=>x.i===o.i).on=o.on; else if(o.a==='scene') l.forEach((x,i)=>x.on=o.s==='la'?1:o.s==='cine'&&!i?1:0); else if(o.a==='solax') MA.live.sx.t=nowS(); renderMaison(); }
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-bk]'); if(r){ if(r.dataset.bi==='en') enSel=r.dataset.bk; else soSel=r.dataset.bk; renderMaison(); return; }
+  const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+  if(d.lampe!==undefined) lampe(d.lampe); else if(d.sc) scene(d.sc);
+  else if(d.enp){ enP=d.enp; enSel=null; renderMaison(); } else if(d.sop){ soP=d.sop; soSel=null; renderMaison(); }
+  else if(b.id==='soAct'&&ordre({a:'solax'})&&conn.mode==='live'){ solT=Date.now(); toast('La tablette va lire l’onduleur'); renderMaison(); }
+});
+setInterval(()=>{ if(solT&&Date.now()-solT>180000){ solT=0; toast('Pas de réponse de l’onduleur'); } if(conn.mode==='live') renderMaison(); },15000);
+
 /* ---------- Onglets ---------- */
 function route(){
-  const t = ['ambiance','programme','modes','courbes','reglages'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ambiance';
+  const t = ['ambiance','programme','modes','courbes','reglages','lumieres','energie','solaire'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ambiance';
+  const h = ['lumieres','energie','solaire'].includes(t) ? t : 'chauffage'; $('hero').hidden = h!=='chauffage';
+  document.querySelectorAll('#haut a').forEach(a=>a.classList.toggle('sel', a.dataset.h===h));
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('sel', s.id==='t-'+t));
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('sel', a.dataset.t===t));
   if(t==='courbes') requestAnimationFrame(renderCurves);
