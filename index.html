@@ -283,7 +283,7 @@ nav a.sel{color:color-mix(in srgb,var(--mode) 55%,#fff)}
     <div class="seg sm" id="soPer" style="margin:10px 0"></div>
     <div class="card bat"><b id="so1t"></b><div class="legend"><span><i style="background:#c98a12"></i>kWh</span><span><i style="background:#2fa58c"></i>Euros économisés</span></div><p class="lu" id="so1l"></p><div id="so1"></div></div>
     <div class="card bat"><b id="so2t"></b><div class="legend"><span><i style="background:#e8512c"></i>kWh</span><span><i style="background:#2fa58c"></i>Euros</span></div><p class="lu" id="so2l"></p><div id="so2"></div></div>
-    <p class="note">« Actualiser » demande à la tablette de lire l'onduleur : comptez une à deux minutes. Un relevé se fait aussi chaque nuit vers 3 h.</p>
+    <p class="note" id="soN">« Actualiser » demande à la tablette de lire l'onduleur : comptez une à deux minutes. Un relevé se fait aussi chaque nuit vers 3 h.</p>
   </section>
 
   <!-- REGLAGES -->
@@ -300,6 +300,22 @@ nav a.sel{color:color-mix(in srgb,var(--mode) 55%,#fff)}
     <div class="seg" id="secSeg"><button data-sec="h">Suivre le programme</button><button data-sec="o">Arrêter la PAC</button></div>
     <p class="note">« Suivre le programme » : la PAC tourne pendant les plages Chaud, sa propre régulation limite la température d'eau.</p>
     <div class="savebar" id="sBar" hidden><button class="btn ghost" id="sCancel">Annuler</button><button class="btn pri" id="sSave">Enregistrer les sondes</button></div>
+
+    <div id="telSec" hidden>
+      <h2>Sans la tablette</h2>
+      <p class="note">Quand la tablette est éteinte, ce téléphone lit et commande tout lui-même. À faire une seule fois, sur le Wi-Fi de la maison.</p>
+      <label class="f" for="tMail">E-mail du compte TP-Link (Tapo ou Kasa)</label>
+      <input class="inp" id="tMail" type="email" autocomplete="off">
+      <label class="f" for="tMdp">Mot de passe TP-Link</label>
+      <input class="inp" id="tMdp" type="password" autocomplete="off">
+      <div class="btns"><button class="btn pri" id="tGo">Chercher mes lampes</button></div>
+      <p class="note" id="tMsg"></p>
+      <div id="tList"></div>
+      <label class="f" for="tSxN">Nom du Wi-Fi SolaX (vide : trouvé tout seul)</label>
+      <input class="inp" id="tSxN" autocomplete="off">
+      <label class="f" for="tSxP">Mot de passe du Wi-Fi SolaX (vide s'il n'y en a pas)</label>
+      <input class="inp" id="tSxP" type="password" autocomplete="off">
+    </div>
 
     <h2>Connexion</h2>
     <div class="seg" id="modeSeg"><button data-v="demo">Démo</button><button data-v="live">Ma PAC</button></div>
@@ -434,7 +450,7 @@ async function start(){
     client = mqtt.connect(conn.url,{username:conn.user,password:conn.pass,clientId:'pac-app-'+Math.random().toString(16).slice(2,10),reconnectPeriod:5000,connectTimeout:8000});
   }catch(e){ setConn('Erreur',false); $('cMsg').textContent='Adresse invalide.'; return; }
   client.on('connect',()=>{ linkOk=true; setConn('Connecté',true); $('cMsg').textContent='Connecté au serveur. En attente de l’état du relais…'; client.subscribe(conn.pfx+'/state',{qos:1}); client.subscribe(conn.pfx+'/hist',{qos:0}); ['live','jours','etat'].forEach(x=>client.subscribe(conn.pfx+'/maison/'+x,{qos:0})); client.subscribe('#',{qos:0}); });
-  client.on('message',(tp,msg)=>{ const txt=msg.toString(); if(tp.startsWith(conn.pfx+'/maison/')){ maisonMsg(tp.slice(conn.pfx.length+8),txt); return; } if(tp===conn.pfx+'/hist'){ try{ let j=JSON.parse(txt); if(!Array.isArray(j)) j=j.h.slice(j.i).concat(j.h.slice(0,j.i)); HIST=j.map(parseH).filter(Boolean); renderCurves(); }catch(e){} return; } logDiag(tp,txt); if(tp!==conn.pfx+'/state') return; try{ S=JSON.parse(txt); $('cMsg').textContent='Relais en ligne.'; render(); }catch(e){} });
+  client.on('message',(tp,msg)=>{ const txt=msg.toString(); if(tp.startsWith(conn.pfx+'/maison/')){ maisonMsg(tp.slice(conn.pfx.length+8),txt); return; } if(tp===conn.pfx+'/hist'){ try{ let j=JSON.parse(txt); if(!Array.isArray(j)) j=j.h.slice(j.i).concat(j.h.slice(0,j.i)); HIST=j.map(parseH).filter(Boolean); noteHist(); renderCurves(); }catch(e){} return; } logDiag(tp,txt); if(tp!==conn.pfx+'/state') return; try{ S=JSON.parse(txt); $('cMsg').textContent='Relais en ligne.'; render(); }catch(e){} });
   client.on('close',()=>{ linkOk=false; setConn('Hors ligne',false); });
   client.on('error',e=>{ $('cMsg').textContent='Erreur : '+(e&&e.message||'connexion refusée')+'. Ici, dans Claude, les connexions externes sont bloquées : utilisez la version hébergée.'; });
 }
@@ -769,6 +785,65 @@ document.addEventListener('input', e=>{ const d=e.target.dataset; if(d.sf){ sDra
 /* ---------- Maison : lampes, énergie, solaire, relayés par la tablette ---------- */
 let MA={live:null,jours:{e:{},s:{}},etat:null}, enP='7j', soP='7j', enSel=null, soSel=null, solT=0;
 const attente={};
+
+/* Ce que le téléphone sait faire seul, tablette éteinte : la PAC par l'historique de son relais, les prises et l'onduleur par l'appli Android. */
+const PONT=!!window.MaisonPont, HCT=17.74, CAPB=8.5, debut=Date.now();
+const TL=Object.assign({j:{},d:null,rel:[],l:{},pr:[],sc:null,cine:'',sxn:'',sxp:''},store.get('maisonTel')||{}), gardeT=()=>store.set('maisonTel',{...TL,pr:TL.pr.map(({id,ip,port,nom,modele,watt})=>({id,ip,port,nom,modele,watt}))});
+const cbP={}; let nP=0, litD=false, enSonde=false, chezMoi=false, tMes=0, tSonde=0;
+window.recuP=(n,x)=>{ const f=cbP[n]; delete cbP[n]; if(f) f(x); };
+const pont=(a,p)=>new Promise(ok=>{ cbP[++nP]=ok; window.MaisonPont.appel(nP,a,JSON.stringify(p||{})); });
+const direct=()=>PONT&&conn.mode==='live'&&horsLigne();
+const creuse=t=>{ const h=new Date(t*1000).getHours(); return h>=22||h<6; };
+const borne=t=>{ const d=new Date(t*1000),h=d.getHours(); return new Date(d.getFullYear(),d.getMonth(),d.getDate()+(h>=22?1:0),h<6?6:h<22?22:0).getTime()/1000; };
+const hpT=()=>MA.live&&MA.live.hp||23.76;
+function ajoutePac(j,a,b,on){ while(a<b){ const f=Math.min(b,borne(a)), k=cleJ(new Date(a*1000)), o=j[k]||(j[k]={on:0,ob:0,hc:0,de:0}); o.ob+=f-a; if(on){ o.on+=f-a; if(creuse(a)) o.hc+=f-a; } a=f; } }
+function noteHist(){ if(conn.mode!=='live') return; HIST.forEach(h=>{ const d=TL.d; if(d&&h.ts<=d.t) return; if(d&&h.ts-d.t<=1200){ ajoutePac(TL.j,d.t,h.ts,d.on); if(h.on&&!d.on){ const k=cleJ(new Date(h.ts*1000)); (TL.j[k]||(TL.j[k]={on:0,ob:0,hc:0,de:0})).de++; } } TL.d={t:h.ts,on:h.on}; });
+  const l=new Date(); l.setDate(l.getDate()-400); [TL.j,TL.l].forEach(o=>{ for(const k in o) if(k<cleJ(l)) delete o[k]; }); gardeT(); renderMaison(); }
+function pacT(k){ let o=TL.j[k]; const n=nowS(), d=TL.d; if(d&&n>d.t&&n-d.t<=1200&&k===cleJ(new Date(n*1000))){ const x={[k]:{...(o||{on:0,ob:0,hc:0,de:0})}}; ajoutePac(x,Math.max(d.t,new Date().setHours(0,0,0,0)/1000),n,S&&S.out?!!S.out.on:d.on); o=x[k]; } return o; }
+function jET(k,t){ const L=MA.live, p=pacT(k), l=TL.l[k]; let r=t;
+  if(p&&p.ob){ const c=k.split('-'), fin=new Date(+c[0],c[1]-1,+c[2]+1)/1000, sur=L&&(L.ts>=fin||!horsLigne());
+    if(!t||!t[1]||p.on>(sur?t[0]*1.1+1200:t[0])) r=[Math.round(p.on),1,p.de,Math.round(p.hc),(p.hc*HCT+(p.on-p.hc)*hpT())/360000*(L&&L.kw||2.95),t?t[5]:null,t?t[6]:null,t?t[7]:null]; }
+  if(l&&l.wh>(r&&r[5]||0)){ r=r?r.slice():[0,0,0,0,null,null,null,null]; r[5]=l.wh; r[6]=l.e; } return r; }
+// Même répartition que la tablette : l'achat au fil du temps, le solaire sur les heures de jour.
+function repartis(j,o,n){ const dp=n.p-o.p, dx=n.x-o.x, da=n.a-o.a, db=(n.soc-o.soc)/100*CAPB, dt=n.t-o.t; if(!(dt>0&&dp>=0&&dx>=0&&da>=0&&dt<=90*86400)) return; let ws=0; const l=[];
+  for(let t=o.t,f;t<n.t;t=f){ f=Math.min(n.t,(Math.floor(t/900)+1)*900); const m=new Date((t+f)*500), h=m.getHours()+m.getMinutes()/60, w=h>7.5&&h<19?Math.sin(Math.PI*(h-7.5)/11.5)*(f-t):0; ws+=w; l.push([t,f-t,w]); }
+  l.forEach(([t,d,w])=>{ const k=cleJ(new Date(t*1000)), a=j[k]||(j[k]=[0,0,0,0,0]), q=d/dt, s=ws?w/ws:q; a[0]+=dp*s; a[1]+=dx*s; a[2]+=da*q; a[3]+=da*q*(creuse(t)?HCT:hpT())/100; a[4]+=db*q; }); }
+let supS={};
+function calcS(){ supS={}; let d=MA.live&&MA.live.sx||null; TL.rel.forEach(n=>{ if(d) repartis(supS,d,n); else supS[cleJ(new Date(n.t*1000))]=[n.jp,0,0,0,0]; d=n; }); return d; }
+const jST=(k,t)=>supS[k]?supS[k].map((x,i)=>x+(t&&t[i]||0)):t;
+function decodeSx(t){ const i=t.indexOf('"Data":['), d=t.slice(i+8,t.indexOf(']',i)).split(',').map(parseFloat); if(i<0||d.length<43||!(d[9]>0)||!(d[42]>=0)) throw 0; const pv=(d[11]||0)+(d[12]||0), ac=d[6]||0; let b=d[15]||0; if(Math.abs(pv+b-ac)<Math.abs(pv-b-ac)) b=-b;
+  return {t:nowS(),pv,res:-(d[10]||0),mai:Math.max(0,ac-(d[10]||0)),bat:b,soc:d[17]||0,jp:d[8]||0,p:d[9],x:d[41]||0,a:d[42]}; }
+async function solaxT(){ if(litD) return; litD=true; renderMaison(); toast('Acceptez la connexion au Wi-Fi SolaX'); const x=await pont('solax',{nom:TL.sxn,mdp:TL.sxp}); litD=false; let m='Onduleur relevé';
+  if(x.err) m=x.err; else try{ TL.rel.push(decodeSx(x.ok.texte)); if(TL.rel.length>200) TL.rel.shift(); gardeT(); }catch(e){ m='Réponse de l’onduleur illisible'; } toast(m); renderMaison(); }
+function lampesT(){ const l=MA.live?MA.live.l:[], c=l.map(x=>TL.pr.find(p=>p.id===x.i)).filter(Boolean), v=(c.length?c:TL.pr).map(p=>({i:p.id,n:p.nom||p.modele||p.ip,on:p.on?1:0,e:p.err||(p.on===undefined?'Lecture…':'')})); return TL.pr.length?v.concat(c.length?l.filter(x=>!c.some(p=>p.id===x.i)).map(x=>({...x,e:'À chercher dans Réglages'})):[]):l; }
+const listeL=()=>direct()?lampesT():MA.live?MA.live.l:[];
+async function commuteT(p,on){ const g=p.g=(p.g||0)+1; attente[p.id]={on,t:Date.now()}; renderMaison(); const x=await pont('commute',{ip:p.ip,port:p.port,on}); if(p.g!==g) return; delete attente[p.id]; if(x.err){ p.err=x.err; toast((p.nom||'Lampe')+' : '+x.err); } else { p.on=on; p.err=''; } renderMaison(); }
+const visT=()=>{ const v=lampesT(); return TL.pr.filter(p=>v.some(x=>x.i===p.id)); };
+async function sonde(){ if(enSonde||document.hidden||!TL.pr.length||!direct()||litD) return; enSonde=true; tSonde=Date.now();
+  await Promise.all(TL.pr.map(async p=>{ const g=p.g, x=await pont('etat',{ip:p.ip,port:p.port}); if(p.g!==g||attente[p.id]) return; if(x.err) p.err=x.err; else if(x.ok.id!==p.id) p.err='À chercher dans Réglages'; else { p.err=''; p.on=x.ok.on; p.nom=x.ok.nom||p.nom; } }));
+  chezMoi=TL.pr.some(p=>!p.err); if(chezMoi&&Date.now()-tMes>240000){ tMes=Date.now(); await mesureT(); } enSonde=false; renderMaison(); }
+async function mesureT(){ const d=new Date(), k=cleJ(d); let wh=0, w=null, n=0; await Promise.all(visT().map(async p=>{ if(p.err) return; const x=await pont('energie',{ip:p.ip,port:p.port,a:d.getFullYear(),m:d.getMonth()+1,j:d.getDate()}); if(x.err) return; const y=x.ok; if(y.mesure){ n++; wh+=y.wh; w=(w||0)+y.w; } else if(p.watt&&y.min!==undefined){ n++; wh+=y.min/60*p.watt; w=(w||0)+(p.on?p.watt:0); } }));
+  TL.w=w===null?null:Math.round(w); if(!n) return; const t=jET(k,MA.live&&MA.live.k===k&&MA.live.je||MA.jours.e[k]), a=t&&t[5]||0; if(wh>a){ TL.l[k]={wh,e:(t&&t[6]||0)+(wh-a)/1000*(creuse(nowS())?HCT:hpT())/100}; gardeT(); } }
+function sceneT(s){ const l=visT(), tous=on=>l.forEach(p=>{ if(!!p.on!==on||p.err) commuteT(p,on); }), pac=S&&linkOk; if(!l.length){ toast('Cherchez d’abord vos lampes dans Réglages'); return; }
+  if(s==='cine'){ const c=l.find(p=>p.id===TL.cine); if(!c){ toast('Choisissez la lampe Cinéma dans Réglages'); return; } l.forEach(p=>{ if(!!p.on!==(p===c)) commuteT(p,p===c); }); toast('Mode Cinéma'); return; }
+  tous(s==='la'); if(s==='la'){ if(!retourT()) toast('Lumières allumées'); }
+  else if(s==='pars'){ if(pac&&['auto','chaud','fo'].includes(S.cfg.m)){ TL.sc=S.cfg.m==='chaud'?'chaud':'auto'; gardeT(); send({cfg:{m:'nuit',vu:0,fu:0}}); toast('Lumières éteintes, chauffage en Nuit jusqu’à « Je suis là »'); } else toast(pac?'Lumières éteintes, chauffage inchangé':'Lumières éteintes, mais la PAC est injoignable'); }
+  else toast(s==='nuit'?'Bonne nuit, le chauffage suit son programme':'Tout s’éteint'); }
+function retourT(){ if(!TL.sc||!S||!linkOk) return false; const a=TL.sc, n=S.cfg.m==='nuit'; TL.sc=null; gardeT(); if(!n) return false; send({cfg:{m:a,vu:0,fu:0}}); toast('Bienvenue, chauffage de retour en '+MODES[a].n); return true; }
+function messageT(tab){ if(Date.now()-debut<5000) return ''; if(!linkOk&&tab!=='t-lumieres') return 'Pas de connexion au serveur : derniers chiffres connus.';
+  if(tab==='t-lumieres') return !TL.pr.length?'Tablette éteinte. Pour commander vos lampes depuis ce téléphone : Réglages, « Sans la tablette ».':chezMoi?'Tablette éteinte : ce téléphone commande vos lampes en direct.':tSonde&&!enSonde?'Tablette éteinte. Rejoignez le Wi-Fi de la maison pour commander vos lampes.':'';
+  if(tab==='t-energie') return 'Tablette éteinte : la PAC est suivie par son relais.'+(chezMoi?'':' L’éclairage se met à jour sur le Wi-Fi de la maison.');
+  return 'Tablette éteinte : « Actualiser » lit l’onduleur avec ce téléphone, à portée de son Wi-Fi.'; }
+function dessineT(){ $('tList').innerHTML=TL.pr.map((p,i)=>`<div class="card"><b>${esc(p.nom||p.modele||p.ip)}</b> <span class="note">${esc(p.err||'Prête')}</span><label class="f" for="tw${i}">Puissance de la lampe en watts (si la prise ne mesure pas)</label><input class="inp" id="tw${i}" data-tw="${i}" inputmode="decimal" value="${p.watt||''}"></div>`).join('')+(TL.pr.length?`<label class="f" for="tCine">Lampe gardée en mode Cinéma</label><select class="inp" id="tCine"><option value="">À choisir</option>${TL.pr.map(p=>`<option value="${esc(p.id)}" ${p.id===TL.cine?'selected':''}>${esc(p.nom||p.modele)}</option>`).join('')}</select>`:''); }
+async function chercheT(){ const b=$('tGo'), m=$('tMail').value.trim(), w=$('tMdp').value, dit=t=>$('tMsg').textContent=t; if(!m||!w&&!TL.pr.length&&!chercheT.ok){ dit('Saisissez l’e-mail et le mot de passe TP-Link.'); return; } b.disabled=true; dit('Recherche sur le Wi-Fi, environ 30 secondes…');
+  try{ if(w){ await pont('compte',{mail:m,mdp:w}); $('tMdp').value=''; chercheT.ok=true; } const x=await pont('cherche'); if(x.err){ dit(x.err); return; }
+    const l=(await Promise.all(x.ok.prises.map(async q=>{ const e=await pont('etat',{ip:q.ip,port:q.port}); return e.err?{...q,err:e.err,code:e.code}:{...q,id:e.ok.id,nom:e.ok.nom,modele:e.ok.modele,on:e.ok.on,err:''}; }))).filter(q=>q.code!=='genre'), ok=l.filter(q=>q.id), ko=l.filter(q=>!q.id);
+    ok.forEach(q=>{ const a=TL.pr.find(p=>p.id===q.id); if(a) q.watt=a.watt; }); if(ok.length){ TL.pr=ok.concat(TL.pr.filter(p=>!ok.some(q=>q.id===p.id))).sort((a,c)=>(a.nom||'').localeCompare(c.nom||'')); chezMoi=true; gardeT(); }
+    dit(!l.length?'Aucune prise trouvée. Le téléphone est-il sur le Wi-Fi de la maison ?':ok.length+(ok.length>1?' lampes prêtes':' lampe prête')+(ko.length?'. '+ko.length+' refusée'+(ko.length>1?'s':'')+' : '+ko[0].err+(ko[0].code==='protocole'?'. Dans l’appli Tapo, activez « Compatibilité tierce ».':''):'.')); dessineT(); renderMaison();
+  } finally { b.disabled=false; } }
+if(PONT){ $('telSec').hidden=false; $('tSxN').value=TL.sxn; $('tSxP').value=TL.sxp; $('tGo').onclick=chercheT; dessineT(); pont('lire').then(x=>{ if(x.ok&&x.ok.mail){ $('tMail').value=x.ok.mail; chercheT.ok=true; } });
+  document.addEventListener('change',e=>{ const t=e.target; if(t.id==='tSxN') TL.sxn=t.value.trim(); else if(t.id==='tSxP') TL.sxp=t.value; else if(t.id==='tCine') TL.cine=t.value; else if(t.dataset.tw!==undefined) TL.pr[+t.dataset.tw].watt=parseFloat(t.value.replace(',','.'))||0; else return; gardeT(); });
+  window.reveilP=()=>{ sonde(); renderMaison(); }; setInterval(()=>{ if(Date.now()-tSonde>(['#lumieres'].includes(location.hash)?7000:45000)) sonde(); },1500); setTimeout(()=>renderMaison(),5200); }
 const PERS=[['7j','7 j','7 jours',7,'j'],['1','1 mois','1 mois',30,'j'],['2','2 mois','2 mois',9,'s'],['3','3 mois','3 mois',13,'s'],['6','6 mois','6 mois',6,'m'],['12','12 m','12 mois',12,'m']];
 const JR=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'], MO=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const cleJ=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -781,6 +856,7 @@ function maisonMsg(tp,txt){
       if(solT&&!o.lit&&av){ if(o.serr){ toast('Onduleur : '+o.serr); solT=0; } else if(o.sx&&(!av.sx||o.sx.t>av.sx.t)){ toast('Onduleur relevé'); solT=0; } } }
     else if(tp==='jours'){ const o=JSON.parse(txt); MA.jours={e:o.e||{},s:o.s||{}}; }
     else return;
+    if(tp==='live'&&MA.live.sx&&TL.rel.some(x=>x.t<=MA.live.sx.t)){ TL.rel=TL.rel.filter(x=>x.t>MA.live.sx.t); gardeT(); }
   }catch(e){ return; }
   renderMaison();
 }
@@ -791,10 +867,10 @@ function ordre(o){
   if(horsLigne()){ toast('La tablette ne répond pas'); return false; }
   client.publish(conn.pfx+'/maison/cmd', JSON.stringify({...o,id:Math.random().toString(36).slice(2,12),ts:nowS()}),{qos:1}); return true;
 }
-function lampe(i){ const l=MA.live&&MA.live.l.find(x=>x.i===i); if(!l) return; const on=!(attente[i]?attente[i].on:l.on); if(!ordre({a:'lampe',i,on:on?1:0})) return;
+function lampe(i){ if(direct()){ const p=TL.pr.find(x=>x.id===i); if(p) commuteT(p,!(attente[i]?attente[i].on:p.on)); else toast('Cherchez d’abord vos lampes dans Réglages'); return; } const l=MA.live&&MA.live.l.find(x=>x.i===i); if(!l) return; const on=!(attente[i]?attente[i].on:l.on); if(!ordre({a:'lampe',i,on:on?1:0})) return;
   if(conn.mode==='live'){ attente[i]={on,t:Date.now()}; setTimeout(()=>{ if(attente[i]&&Date.now()-attente[i].t>8000){ delete attente[i]; toast(solT?'La tablette lit l’onduleur, réessayez dans un instant':'Pas de réponse de la lampe'); renderMaison(); } },8300); } renderMaison(); }
-function scene(s){ if(s==='cine'&&MA.live&&!MA.live.cine){ toast('Choisissez d’abord la lampe Cinéma sur la tablette'); return; } if(ordre({a:'scene',s})) toast({la:'Lumières allumées',pars:'Lumières éteintes, chauffage en Nuit',nuit:'Bonne nuit',cine:'Mode Cinéma',tout:'Tout s’éteint'}[s]); }
-const jE=k=>MA.live&&MA.live.k===k&&MA.live.je||MA.jours.e[k], jS=k=>MA.live&&MA.live.k===k&&MA.live.js||MA.jours.s[k];
+function scene(s){ if(direct()){ sceneT(s); return; } if(s==='cine'&&MA.live&&!MA.live.cine){ toast('Choisissez d’abord la lampe Cinéma sur la tablette'); return; } if(ordre({a:'scene',s})&&!(s==='la'&&PONT&&retourT())) toast({la:'Lumières allumées',pars:'Lumières éteintes, chauffage en Nuit',nuit:'Bonne nuit',cine:'Mode Cinéma',tout:'Tout s’éteint'}[s]); }
+const jE0=k=>MA.live&&MA.live.k===k&&MA.live.je||MA.jours.e[k], jS0=k=>MA.live&&MA.live.k===k&&MA.live.js||MA.jours.s[k], jE=k=>conn.mode==='live'?jET(k,jE0(k)):jE0(k), jS=k=>conn.mode==='live'?jST(k,jS0(k)):jS0(k);
 function cumulM(a,b){ const o={ob:0,on:0,de:0,hc:0,eP:null,wh:null,eL:null,p:0,x:0,a:0,ac:0,b:0,s:0};
   for(let d=a;d<b;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){ const k=cleJ(d), e=jE(k), s=jS(k);
     if(e){ if(e[1]){ o.ob++; o.on+=e[0]; o.de+=e[2]; o.hc+=e[3]; if(e[4]!==null) o.eP=(o.eP||0)+e[4]; } if(e[5]!==null){ o.wh=(o.wh||0)+e[5]; o.eL=(o.eL||0)+(e[6]||0); } }
@@ -818,22 +894,23 @@ function batonsM(id,a,sel,coul,q,e){
 const tuile=(t,v,d,c='')=>`<div class="card tu ${c}"><span class="note">${t}</span><b>${v}</b><span class="note">${d||'&nbsp;'}</span></div>`;
 const segM=(id,p,l,at)=>{ $(id).innerHTML=l.map(x=>`<button class="${x[0]===p?'sel':''}" data-${at}="${x[0]}">${at==='sop'?x[2]:x[1]}</button>`).join(''); };
 function renderMaison(){
-  const L=MA.live, hors=horsLigne(), d=new Date(), J0=new Date(d.getFullYear(),d.getMonth(),d.getDate()), J1=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
-  document.querySelectorAll('[data-hors]').forEach(e=>{ e.hidden=!hors; e.textContent=!linkOk?'Connexion au serveur en cours…':!L?'La tablette n’est pas encore reliée. Dans l’appli Maison de la tablette : Réglages, puis « Téléphone ».':`Tablette hors ligne, dernières nouvelles ${ago(L.ts)}. Vérifiez qu’elle est allumée avec l’appli Maison ouverte.`; });
-  const l=L?L.l:[], etat=x=>attente[x.i]?attente[x.i].on:!!x.on, n=l.filter(x=>etat(x)&&!x.e).length;
-  $('liLead').textContent=L?(n?n+(n>1?' allumées':' allumée'):'Toutes éteintes'):'';
+  const L=MA.live, hors=horsLigne(), dir=direct(), sxT=calcS(), d=new Date(), J0=new Date(d.getFullYear(),d.getMonth(),d.getDate()), J1=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+  document.querySelectorAll('[data-hors]').forEach(e=>{ if(dir){ const t=messageT(e.closest('.tab').id); e.hidden=!t; e.textContent=t; return; } e.hidden=!hors; e.textContent=!linkOk?'Connexion au serveur en cours…':!L?'La tablette n’est pas encore reliée. Dans l’appli Maison de la tablette : Réglages, puis « Téléphone ».':`Tablette hors ligne, dernières nouvelles ${ago(L.ts)}. Vérifiez qu’elle est allumée avec l’appli Maison ouverte.`; });
+  const l=listeL(), etat=x=>attente[x.i]?attente[x.i].on:!!x.on, n=l.filter(x=>etat(x)&&!x.e).length;
+  $('liLead').textContent=l.some(x=>!x.e)?(n?n+(n>1?' allumées':' allumée'):'Toutes éteintes'):'';
   $('liG').innerHTML=l.map(x=>`<button class="lampe ${etat(x)&&!x.e?'on':''} ${attente[x.i]?'att':''}" data-lampe="${esc(x.i)}" aria-pressed="${etat(x)}"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M16 31c0-4-6-7-6-14a12 12 0 0 1 24 0c0 7-6 10-6 14z"/><path d="M17 37h10"/></svg><b>${esc(x.n)}</b><span>${x.e?esc(x.e):etat(x)?'Allumée':'Éteinte'}</span></button>`).join('')||'<p class="note">Aucune lampe reçue.</p>';
   // énergie
   const a=cumulM(J0,J1), m=cumulM(new Date(d.getFullYear(),d.getMonth(),1),new Date(d.getFullYear(),d.getMonth()+1,1)), hc=o=>o.on?Math.round(o.hc/o.on*100)+' % en creuses':'';
-  $('enT').innerHTML=tuile("PAC aujourd'hui",dur(a.on),a.eP===null?hc(a):eu(a.eP)+(a.on?', '+hc(a):''))+tuile('PAC ce mois-ci',dur(m.on),m.eP===null?hc(m):eu(m.eP)+(m.on?', '+hc(m):''))+tuile('Éclairage ce mois-ci',m.wh===null?'--':kwh(m.wh/1000),m.eL===null?'':eu(m.eL)+(L&&L.w!==null&&L.w!==undefined?', '+L.w+' W en ce moment':''))+tuile('PAC + éclairage',m.eP===null?'--':eu(m.eP+(m.eL||0)),'ce mois-ci','fort');
+  $('enT').innerHTML=tuile("PAC aujourd'hui",dur(a.on),a.eP===null?hc(a):eu(a.eP)+(a.on?', '+hc(a):''))+tuile('PAC ce mois-ci',dur(m.on),m.eP===null?hc(m):eu(m.eP)+(m.on?', '+hc(m):''))+tuile('Éclairage ce mois-ci',m.wh===null?'--':kwh(m.wh/1000),m.eL===null?'':eu(m.eL)+(w=>w===null||w===undefined?'':', '+w+' W en ce moment')(dir?(chezMoi?TL.w:null):L&&L.w))+tuile('PAC + éclairage',m.eP===null?'--':eu(m.eP+(m.eL||0)),'ce mois-ci','fort');
   segM('enPer',enP,PERS,'enp'); const A=serieM(enP), s=A.find(x=>x.k===enSel)||A[A.length-1];
   $('en1t').textContent='PAC'+parQ(enP); $('en2t').textContent='Éclairage'+parQ(enP);
   $('en1l').textContent=s.lib+' : '+(s.ob?dur(s.on)+(s.eP===null?'':', '+eu(s.eP)):'pas de relevé'); $('en2l').textContent=s.lib+' : '+(s.wh===null?'pas de relevé':kwh(s.wh/1000)+', '+eu(s.eL));
   batonsM('en1',A,s,'#e8512c',x=>x.ob?x.on/3600:null,x=>x.eP); batonsM('en2',A,s,'#c98a12',x=>x.wh===null?null:x.wh/1000,x=>x.eL);
   // solaire
-  const x=L&&L.sx, lit=!!(solT||L&&L.lit), hp=(L&&L.hp||23.76)/100; $('soAct').disabled=lit; $('soAct').textContent=lit?'Lecture…':'Actualiser';
+  const x=sxT, lit=litD||!dir&&!!(solT||L&&L.lit), hp=(L&&L.hp||23.76)/100; $('soAct').disabled=lit; $('soAct').textContent=lit?'Lecture…':'Actualiser';
   if(x){ const t=new Date(x.t*1000); $('soQ').textContent='relevé '+(cleJ(t)===cleJ(d)?'à ':'le '+t.getDate()+' '+MO[t.getMonth()]+' à ')+t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); } else $('soQ').textContent='pas encore de relevé';
   $('soT').innerHTML=tuile('Panneaux',x?wa(x.pv):'--','en production')+tuile('Maison',x?wa(x.mai):'--',x?(x.res<-30?wa(-x.res)+' partent au réseau':wa(Math.max(0,x.res))+' achetés'):'')+`<div class="card tu"><span class="note">Batterie</span><b>${x?Math.round(x.soc)+' %':'--'}</b><span class="note">${x?(x.bat>30?'en charge, '+wa(x.bat):x.bat<-30?'alimente la maison':'au repos')+', '+nb(x.soc*.085,1)+' kWh':''}</span><div class="bar" style="height:6px"><i style="width:${x?x.soc:0}%"></i></div></div>`+tuile("Acheté aujourd'hui",a.s?eu(a.ac):'--',a.s?kwh(a.a):'');
+  $('soN').textContent=dir?'Les compteurs de l’onduleur ne perdent rien : au prochain relevé, les jours manquants se remplissent tout seuls (répartition estimée).':'« Actualiser » demande à la tablette de lire l’onduleur : comptez une à deux minutes. Un relevé se fait aussi chaque nuit vers 3 h.';
   const PS=PERS.filter(q=>['7j','1','3','12'].includes(q[0])); segM('soPer',soP,PS,'sop'); const B=serieM(soP), z=B.find(q=>q.k===soSel)||B[B.length-1], ec=q=>q.s?Math.max(0,q.p-q.x)*hp:null;
   $('so1t').textContent='Production'+parQ(soP); $('so2t').textContent='Acheté au réseau'+parQ(soP);
   $('so1l').textContent=z.lib+' : '+(z.s?kwh(z.p)+', '+eu(ec(z))+' économisés':'pas de relevé'); $('so2l').textContent=z.lib+' : '+(z.s?kwh(z.a)+', '+eu(z.ac):'pas de relevé');
@@ -847,6 +924,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
   if(d.lampe!==undefined) lampe(d.lampe); else if(d.sc) scene(d.sc);
   else if(d.enp){ enP=d.enp; enSel=null; renderMaison(); } else if(d.sop){ soP=d.sop; soSel=null; renderMaison(); }
+  else if(b.id==='soAct'&&direct()) solaxT();
   else if(b.id==='soAct'&&ordre({a:'solax'})&&conn.mode==='live'){ solT=Date.now(); toast('La tablette va lire l’onduleur'); renderMaison(); }
 });
 setInterval(()=>{ if(solT&&Date.now()-solT>180000){ solT=0; toast('Pas de réponse de l’onduleur'); } if(conn.mode==='live') renderMaison(); },15000);
