@@ -87,12 +87,18 @@ async function coucou(suite) {
 var promesse = null; window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); promesse = e; if (monte) proposeIcone(); }); window.addEventListener('appinstalled', function () { promesse = null; var b = $('jico'); if (b) b.remove(); });
 function proposeIcone() { if ($('jico') || !$('jex')) return; var b = document.createElement('button'); b.id = 'jico'; b.type = 'button'; b.textContent = 'Ajouter à l\'écran d\'accueil'; b.onclick = function (e) { e.stopPropagation(); promesse.prompt(); }; $('jex').insertBefore(b, $('jex').firstChild); }
 
+// Le mot de passe EMQX déjà enregistré ici par l'appli pompe à chaleur, affiché seulement si Flo le demande, pour le recopier sur le PC.
+function montreMdp() {
+  var c = garde.lis('pacConn'), p = document.createElement('p'); if (!c || !c.pass) { p.textContent = 'Aucun mot de passe EMQX n\'est enregistré dans ce navigateur. Ouvre cette page dans celui de ton appli pompe à chaleur.'; $('d').appendChild(p); return; }
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Voir mon mot de passe EMQX'; $('d').appendChild(b);
+  b.onclick = function () { b.remove(); p.style.cssText = 'color:#fff;font-size:22px;line-height:1.6;word-break:break-all;-webkit-user-select:text;user-select:text;font-family:ui-monospace,monospace'; p.textContent = 'Identifiant : ' + (c.user || ''); p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode('Mot de passe : ' + c.pass)); $('d').appendChild(p); };
+}
 // ---------- Départ ----------
 var cleTexte = '', h = location.hash.match(/^#k=([\w-]{43})$/); if (h) { cleTexte = h[1]; garde.ecris('jarvisNeuf', cleTexte); try { history.replaceState(null, '', location.pathname); } catch (e) { } } else cleTexte = garde.lis('jarvisCle') || garde.lis('jarvisNeuf') || '';
 $('r').onclick = function () { voulu = true; delai = 1000; connecte(); coucou(); };
 $('f').onsubmit = function (e) { e.preventDefault(); var p = $('mp').value; if (!p) return; var c = garde.lis('pacConn') || {}; garde.ecris('jarvisReseau', { url: c.url || 'wss://sef69941.ala.us-east-1.emqxsl.com:8084/mqtt', user: c.user || 'flo', pass: p }); $('mp').value = ''; voulu = true; delai = 1000; if (ws) ws.close(); ws = null; coucou(); };
 if (!S || !window.DecompressionStream) ecran('Navigateur trop ancien', 'Mets Chrome à jour depuis le Play Store, puis reviens ici.');
-else if (!cleTexte) ecran('Relier Jarvis à ton PC', ['Sur le PC, dans la fenêtre Jarvis : Réglages, puis « Relier un téléphone ».', 'Scanne le QR code affiché avec l\'appareil photo de ce téléphone.']);
+else if (!cleTexte) { ecran('Relier Jarvis à ton PC', ['Sur le PC, dans la fenêtre Jarvis : Réglages, puis « Relier un téléphone ».', 'Scanne le QR code affiché avec l\'appareil photo de ce téléphone.']); montreMdp(); }
 else derive(Uint8Array.from(atob(cleTexte.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); })).then(function (c) { C = c; coucou(); });
 window.addEventListener('hashchange', function () { if (/^#k=/.test(location.hash)) location.reload(); });
 })();
