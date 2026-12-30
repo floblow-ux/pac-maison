@@ -283,7 +283,7 @@ nav a.sel{color:color-mix(in srgb,var(--mode) 55%,#fff)}
     <div class="seg sm" id="soPer" style="margin:10px 0"></div>
     <div class="card bat"><b id="so1t"></b><div class="legend"><span><i style="background:#c98a12"></i>kWh</span><span><i style="background:#2fa58c"></i>Euros économisés</span></div><p class="lu" id="so1l"></p><div id="so1"></div></div>
     <div class="card bat"><b id="so2t"></b><div class="legend"><span><i style="background:#e8512c"></i>kWh</span><span><i style="background:#2fa58c"></i>Euros</span></div><p class="lu" id="so2l"></p><div id="so2"></div></div>
-    <p class="note" id="soN">« Actualiser » demande à la tablette de lire l'onduleur : comptez une à deux minutes. Un relevé se fait aussi chaque nuit vers 3 h.</p>
+    <p class="note" id="soN">« Actualiser » demande au PC de lire l'onduleur : comptez une à deux minutes.</p>
   </section>
 
   <!-- REGLAGES -->
@@ -302,8 +302,8 @@ nav a.sel{color:color-mix(in srgb,var(--mode) 55%,#fff)}
     <div class="savebar" id="sBar" hidden><button class="btn ghost" id="sCancel">Annuler</button><button class="btn pri" id="sSave">Enregistrer les sondes</button></div>
 
     <div id="telSec" hidden>
-      <h2>Sans la tablette</h2>
-      <p class="note">Quand la tablette est éteinte, ce téléphone lit et commande tout lui-même. À faire une seule fois, sur le Wi-Fi de la maison.</p>
+      <h2>Sans le PC</h2>
+      <p class="note">Quand le PC est éteint, ce téléphone lit et commande tout lui-même. À faire une seule fois, sur le Wi-Fi de la maison.</p>
       <label class="f" for="tMail">E-mail du compte TP-Link (Tapo ou Kasa)</label>
       <input class="inp" id="tMail" type="email" autocomplete="off">
       <label class="f" for="tMdp">Mot de passe TP-Link</label>
@@ -786,7 +786,7 @@ document.addEventListener('input', e=>{ const d=e.target.dataset; if(d.sf){ sDra
 let MA={live:null,jours:{e:{},s:{}},etat:null}, enP='7j', soP='7j', enSel=null, soSel=null, solT=0;
 const attente={};
 
-/* Ce que le téléphone sait faire seul, tablette éteinte : la PAC par l'historique de son relais, les prises et l'onduleur par l'appli Android. */
+/* Ce que le téléphone sait faire seul, PC éteint : la PAC par l'historique de son relais, les prises et l'onduleur par l'appli Android. */
 const PONT=!!window.MaisonPont, HCT=17.74, CAPB=8.5, debut=Date.now();
 const TL=Object.assign({j:{},d:null,rel:[],l:{},pr:[],sc:null,cine:'',sxn:'',sxp:''},store.get('maisonTel')||{}), gardeT=()=>store.set('maisonTel',{...TL,pr:TL.pr.map(({id,ip,port,nom,modele,watt})=>({id,ip,port,nom,modele,watt}))});
 const cbP={}; let nP=0, litD=false, enSonde=false, chezMoi=false, tMes=0, tSonde=0;
@@ -833,9 +833,9 @@ function sceneT(s){ const l=visT(), tous=on=>l.forEach(p=>{ if(!!p.on!==on||p.er
   else toast(s==='nuit'?'Bonne nuit, le chauffage suit son programme':'Tout s’éteint'); }
 function retourT(){ if(!TL.sc||!S||!linkOk) return false; const a=TL.sc, n=S.cfg.m==='nuit'; TL.sc=null; gardeT(); if(!n) return false; send({cfg:{m:a,vu:0,fu:0}}); toast('Bienvenue, chauffage de retour en '+MODES[a].n); return true; }
 function messageT(tab){ if(Date.now()-debut<5000) return ''; if(!linkOk&&tab!=='t-lumieres') return 'Pas de connexion au serveur : derniers chiffres connus.';
-  if(tab==='t-lumieres') return !TL.pr.length?'Tablette éteinte. Pour commander vos lampes depuis ce téléphone : Réglages, « Sans la tablette ».':chezMoi?'Tablette éteinte : ce téléphone commande vos lampes en direct.':tSonde&&!enSonde?'Tablette éteinte. Rejoignez le Wi-Fi de la maison pour commander vos lampes.':'';
-  if(tab==='t-energie') return 'Tablette éteinte : la PAC est suivie par son relais.'+(chezMoi?'':' L’éclairage se met à jour sur le Wi-Fi de la maison.');
-  return 'Tablette éteinte : « Actualiser » lit l’onduleur avec ce téléphone, à portée de son Wi-Fi.'; }
+  if(tab==='t-lumieres') return !TL.pr.length?'PC éteint. Pour commander vos lampes depuis ce téléphone : Réglages, « Sans le PC ».':chezMoi?'PC éteint : ce téléphone commande vos lampes en direct.':tSonde&&!enSonde?'PC éteint. Rejoignez le Wi-Fi de la maison pour commander vos lampes.':'';
+  if(tab==='t-energie') return 'PC éteint : la PAC est suivie par son relais.'+(chezMoi?'':' L’éclairage se met à jour sur le Wi-Fi de la maison.');
+  return 'PC éteint : « Actualiser » lit l’onduleur avec ce téléphone, à portée de son Wi-Fi.'; }
 function dessineT(){ $('tList').innerHTML=TL.pr.map((p,i)=>`<div class="card"><b>${esc(p.nom||p.modele||p.ip)}</b> <span class="note">${esc(p.err||'Prête')}</span><label class="f" for="tw${i}">Puissance de la lampe en watts (si la prise ne mesure pas)</label><input class="inp" id="tw${i}" data-tw="${i}" inputmode="decimal" value="${p.watt||''}"></div>`).join('')+(TL.pr.length?`<label class="f" for="tCine">Lampe gardée en mode Cinéma</label><select class="inp" id="tCine"><option value="">À choisir</option>${TL.pr.map(p=>`<option value="${esc(p.id)}" ${p.id===TL.cine?'selected':''}>${esc(p.nom||p.modele)}</option>`).join('')}</select>`:''); }
 async function chercheT(){ const b=$('tGo'), m=$('tMail').value.trim(), w=$('tMdp').value, dit=t=>$('tMsg').textContent=t; if(!m||!w&&!TL.pr.length&&!chercheT.ok){ dit('Saisissez l’e-mail et le mot de passe TP-Link.'); return; } b.disabled=true; dit('Recherche sur le Wi-Fi, environ 30 secondes…');
   try{ if(w){ await pont('compte',{mail:m,mdp:w}); $('tMdp').value=''; chercheT.ok=true; } const x=await pont('cherche'); if(x.err){ dit(x.err); return; }
@@ -866,12 +866,12 @@ const horsLigne=()=>conn.mode==='live' && (!linkOk || !MA.live || MA.etat==='0' 
 function ordre(o){
   if(conn.mode==='demo'){ demoOrdre(o); return true; }
   if(!client||!linkOk){ toast('Pas de connexion'); return false; }
-  if(horsLigne()){ toast('La tablette ne répond pas'); return false; }
+  if(horsLigne()){ toast('Le PC de la maison ne répond pas'); return false; }
   client.publish(conn.pfx+'/maison/cmd', JSON.stringify({...o,id:Math.random().toString(36).slice(2,12),ts:nowS()}),{qos:1}); return true;
 }
 function lampe(i){ if(direct()){ const p=TL.pr.find(x=>x.id===i); if(p) commuteT(p,!(attente[i]?attente[i].on:p.on)); else toast('Cherchez d’abord vos lampes dans Réglages'); return; } const l=MA.live&&MA.live.l.find(x=>x.i===i); if(!l) return; const on=!(attente[i]?attente[i].on:l.on); if(!ordre({a:'lampe',i,on:on?1:0})) return;
-  if(conn.mode==='live'){ attente[i]={on,t:Date.now()}; setTimeout(()=>{ if(attente[i]&&Date.now()-attente[i].t>8000){ delete attente[i]; toast(solT?'La tablette lit l’onduleur, réessayez dans un instant':'Pas de réponse de la lampe'); renderMaison(); } },8300); } renderMaison(); }
-function scene(s){ if(direct()){ sceneT(s); return; } if(s==='cine'&&MA.live&&!MA.live.cine){ toast('Choisissez d’abord la lampe Cinéma sur la tablette'); return; } if(ordre({a:'scene',s})&&!(s==='la'&&PONT&&retourT())) toast({la:'Lumières allumées',pars:'Lumières éteintes, chauffage en Nuit',nuit:'Bonne nuit',cine:'Mode Cinéma',tout:'Tout s’éteint'}[s]); }
+  if(conn.mode==='live'){ attente[i]={on,t:Date.now()}; setTimeout(()=>{ if(attente[i]&&Date.now()-attente[i].t>8000){ delete attente[i]; toast(solT?'Le PC lit l’onduleur, réessayez dans un instant':'Pas de réponse de la lampe'); renderMaison(); } },8300); } renderMaison(); }
+function scene(s){ if(direct()){ sceneT(s); return; } if(s==='cine'&&MA.live&&!MA.live.cine){ toast('Choisissez d’abord la lampe Cinéma dans Maison, sur le PC'); return; } if(ordre({a:'scene',s})&&!(s==='la'&&PONT&&retourT())) toast({la:'Lumières allumées',pars:'Lumières éteintes',nuit:'Bonne nuit',cine:'Mode Cinéma',tout:'Tout s’éteint'}[s]); }
 const jE0=k=>MA.live&&MA.live.k===k&&MA.live.je||MA.jours.e[k], jS0=k=>MA.live&&MA.live.k===k&&MA.live.js||MA.jours.s[k], jE=k=>conn.mode==='live'?jET(k,jE0(k)):jE0(k), jS=k=>conn.mode==='live'?jST(k,jS0(k)):jS0(k);
 function cumulM(a,b){ const o={ob:0,on:0,de:0,hc:0,eP:null,wh:null,eL:null,p:0,x:0,a:0,ac:0,b:0,s:0};
   for(let d=a;d<b;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){ const k=cleJ(d), e=jE(k), s=jS(k);
@@ -897,7 +897,7 @@ const tuile=(t,v,d,c='')=>`<div class="card tu ${c}"><span class="note">${t}</sp
 const segM=(id,p,l,at)=>{ $(id).innerHTML=l.map(x=>`<button class="${x[0]===p?'sel':''}" data-${at}="${x[0]}">${at==='sop'?x[2]:x[1]}</button>`).join(''); };
 function renderMaison(){
   const L=MA.live, hors=horsLigne(), dir=direct(), sxT=calcS(), d=new Date(), J0=new Date(d.getFullYear(),d.getMonth(),d.getDate()), J1=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
-  document.querySelectorAll('[data-hors]').forEach(e=>{ if(hors&&linkOk&&L&&!PONT){ const t=e.closest('.tab').id; e.hidden=false; e.textContent=t==='t-energie'?'Tablette éteinte : la PAC est suivie par son relais. L’éclairage reprendra au retour de la tablette.':t==='t-solaire'?'Tablette éteinte : voici le dernier relevé de l’onduleur.':'Tablette éteinte : allumez-la pour commander vos lampes d’ici.'; return; } if(dir){ const t=messageT(e.closest('.tab').id); e.hidden=!t; e.textContent=t; return; } e.hidden=!hors; e.textContent=!linkOk?'Connexion au serveur en cours…':!L?'La tablette n’est pas encore reliée. Dans l’appli Maison de la tablette : Réglages, puis « Téléphone ».':`Tablette hors ligne, dernières nouvelles ${ago(L.ts)}. Vérifiez qu’elle est allumée avec l’appli Maison ouverte.`; });
+  document.querySelectorAll('[data-hors]').forEach(e=>{ if(hors&&linkOk&&L&&!PONT){ const t=e.closest('.tab').id; e.hidden=false; e.textContent=t==='t-energie'?'PC éteint : la PAC est suivie par son relais. L’éclairage reprendra au retour du PC.':t==='t-solaire'?'PC éteint : voici le dernier relevé de l’onduleur.':'PC éteint : allumez-le pour commander vos lampes d’ici.'; return; } if(dir){ const t=messageT(e.closest('.tab').id); e.hidden=!t; e.textContent=t; return; } e.hidden=!hors; e.textContent=!linkOk?'Connexion au serveur en cours…':!L?'Le PC de la maison ne donne pas encore de nouvelles. Vérifiez qu’il est allumé avec Maison ouverte.':`PC de la maison hors ligne, dernières nouvelles ${ago(L.ts)}. Vérifiez qu’il est allumé avec Maison ouverte.`; });
   const l=listeL(), etat=x=>attente[x.i]?attente[x.i].on:!!x.on, n=l.filter(x=>etat(x)&&!x.e).length;
   $('liLead').textContent=l.some(x=>!x.e)?(n?n+(n>1?' allumées':' allumée'):'Toutes éteintes'):'';
   $('liG').innerHTML=l.map(x=>`<button class="lampe ${etat(x)&&!x.e?'on':''} ${attente[x.i]?'att':''}" data-lampe="${esc(x.i)}" aria-pressed="${etat(x)}"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M16 31c0-4-6-7-6-14a12 12 0 0 1 24 0c0 7-6 10-6 14z"/><path d="M17 37h10"/></svg><b>${esc(x.n)}</b><span>${x.e?esc(x.e):etat(x)?'Allumée':'Éteinte'}</span></button>`).join('')||'<p class="note">Aucune lampe reçue.</p>';
@@ -912,7 +912,7 @@ function renderMaison(){
   const x=sxT, lit=litD||!dir&&!!(solT||L&&L.lit), hp=(L&&L.hp||23.76)/100; $('soAct').disabled=lit; $('soAct').textContent=lit?'Lecture…':'Actualiser';
   if(x){ const t=new Date(x.t*1000); $('soQ').textContent='relevé '+(cleJ(t)===cleJ(d)?'à ':'le '+t.getDate()+' '+MO[t.getMonth()]+' à ')+t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); } else $('soQ').textContent='pas encore de relevé';
   $('soT').innerHTML=tuile('Panneaux',x?wa(x.pv):'--','en production')+tuile('Maison',x?wa(x.mai):'--',x?(x.res<-30?wa(-x.res)+' partent au réseau':wa(Math.max(0,x.res))+' achetés'):'')+`<div class="card tu"><span class="note">Batterie</span><b>${x?Math.round(x.soc)+' %':'--'}</b><span class="note">${x?(x.bat>30?'en charge, '+wa(x.bat):x.bat<-30?'alimente la maison':'au repos')+', '+nb(x.soc*.085,1)+' kWh':''}</span><div class="bar" style="height:6px"><i style="width:${x?x.soc:0}%"></i></div></div>`+tuile("Acheté aujourd'hui",a.s?eu(a.ac):'--',a.s?kwh(a.a):'');
-  $('soN').textContent=dir?'Les compteurs de l’onduleur ne perdent rien : au prochain relevé, les jours manquants se remplissent tout seuls (répartition estimée).':'« Actualiser » demande à la tablette de lire l’onduleur : comptez une à deux minutes. Un relevé se fait aussi chaque nuit vers 3 h.';
+  $('soN').textContent=dir?'Les compteurs de l’onduleur ne perdent rien : au prochain relevé, les jours manquants se remplissent tout seuls (répartition estimée).':'« Actualiser » demande au PC de lire l’onduleur : comptez une à deux minutes.';
   const PS=PERS.filter(q=>['7j','1','3','12'].includes(q[0])); segM('soPer',soP,PS,'sop'); const B=serieM(soP), z=B.find(q=>q.k===soSel)||B[B.length-1], ec=q=>q.s?Math.max(0,q.p-q.x)*hp:null;
   $('so1t').textContent='Production'+parQ(soP); $('so2t').textContent='Acheté au réseau'+parQ(soP);
   $('so1l').textContent=z.lib+' : '+(z.s?kwh(z.p)+', '+eu(ec(z))+' économisés':'pas de relevé'); $('so2l').textContent=z.lib+' : '+(z.s?kwh(z.a)+', '+eu(z.ac):'pas de relevé');
@@ -927,7 +927,7 @@ document.addEventListener('click',e=>{
   if(d.lampe!==undefined) lampe(d.lampe); else if(d.sc) scene(d.sc);
   else if(d.enp){ enP=d.enp; enSel=null; renderMaison(); } else if(d.sop){ soP=d.sop; soSel=null; renderMaison(); }
   else if(b.id==='soAct'&&direct()) solaxT();
-  else if(b.id==='soAct'&&ordre({a:'solax'})&&conn.mode==='live'){ solT=Date.now(); toast('La tablette va lire l’onduleur'); renderMaison(); }
+  else if(b.id==='soAct'&&ordre({a:'solax'})&&conn.mode==='live'){ solT=Date.now(); toast('Le PC va lire l’onduleur'); renderMaison(); }
 });
 setInterval(()=>{ if(solT&&Date.now()-solT>180000){ solT=0; toast('Pas de réponse de l’onduleur'); } if(conn.mode==='live') renderMaison(); },15000);
 
