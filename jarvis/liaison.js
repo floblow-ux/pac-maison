@@ -73,7 +73,7 @@ function installe(F) {
   window.MAISON = F['index.html'].replace(/<script[\s\S]*<\/script>/, function () { return '<script>window.SAT="telephone";window.WEB=true;window.JETON="";window.fetch=parent.fetch<\/script><script>' + F['appli.js'].replace(/<\/script/gi, '<\\/script') + '<\/script>'; });
   var eveil = null; window.Pont = { web: true, jeton: function () { return ''; }, genre: function () { return 'telephone'; }, veille: function () { }, page: function () { return false; }, minuteur: function () { return false; }, pret: function () { },
     humeur: function (h) { if (h !== 'repos' && !eveil && navigator.wakeLock) { eveil = true; navigator.wakeLock.request('screen').then(function (l) { if (eveil) eveil = l; else l.release(); }, function () { eveil = null; }); } else if (h === 'repos' && eveil) { if (eveil.release) eveil.release(); eveil = null; } },
-    maison: function () { location.href = '../'; }, delie: function () { if (!confirm('Délier ce téléphone de Jarvis ?')) return; garde.ote('jarvisCle'); garde.ote('jarvisCode'); garde.ote('jarvisReseau'); location.reload(); } };
+    maison: function () { location.href = '../index.html'; }, delie: function () { if (!confirm('Délier ce téléphone de Jarvis ?')) return; garde.ote('jarvisCle'); garde.ote('jarvisCode'); garde.ote('jarvisReseau'); location.reload(); } };
   script(F['satellite.js']); script(F['jarvis.js']); if (promesse) proposeIcone();
 }
 async function coucou(suite) {
