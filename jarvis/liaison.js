@@ -5,7 +5,7 @@
 var $ = function (i) { return document.getElementById(i); }, enc = new TextEncoder(), dec = new TextDecoder(), S = window.crypto && crypto.subtle, C = null, monte = false, tirage = '';
 var garde = { lis: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, ecris: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, ote: function (k) { try { localStorage.removeItem(k); } catch (e) { } } };
 function ecran(t, d, bouton, form) { if (monte) return bandeau(d); $('t').textContent = t; $('d').innerHTML = ''; [].concat(d).forEach(function (x) { var p = document.createElement('p'); p.textContent = x; $('d').appendChild(p); }); $('r').hidden = !bouton; $('f').hidden = !form; }
-var tB; function bandeau(t) { var b = $('band'); if (!b) { b = document.createElement('div'); b.id = 'band'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;left:16px;right:16px;top:12px;z-index:9;background:#eef4ff;color:#0b1530;border-radius:14px;padding:12px 16px;font:600 16px Barlow,sans-serif;text-align:center'; document.body.appendChild(b); } b.textContent = [].concat(t).join(' '); b.hidden = !t; }
+var tB; function bandeau(t) { var b = $('band'); if (!b) { b = document.createElement('div'); b.id = 'band'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;left:16px;right:16px;top:12px;z-index:9;background:#eef4ff;color:#0b1530;border-radius:14px;padding:12px 16px;font:600 16px Barlow,sans-serif;text-align:center;pointer-events:none'; document.body.appendChild(b); } b.textContent = [].concat(t).join(' '); b.hidden = !t; }
 
 // ---------- Chiffrement ----------
 function hex(b) { return [].map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
@@ -37,7 +37,7 @@ function lis(t) {
     var i = 1, m = 1, n = 0, b; if (tampon.length < 2) return; do { if (i >= tampon.length) return; b = tampon[i++]; n += (b & 127) * m; m *= 128; } while (b & 128); if (tampon.length < i + n) return;
     var h = tampon[0] >> 4, c = tampon.slice(i, i + n); tampon = tampon.slice(i + n);
     if (h === 2) { clearTimeout(t); if (c[1]) { voulu = false; ws.close(); garde.ote('jarvisReseau'); return ecran('Mot de passe EMQX refusé', 'Tape-le à nouveau, le même que dans ton appli Maison.', false, true); } envoie(0x82, colle(new Uint8Array([0, 1]), txt('flo-pac/jarvis/tel/' + C.id), new Uint8Array([0]))); }
-    else if (h === 9) { pret = true; delai = 1000; var a = attendent; attendent = []; a.forEach(function (f) { f(true); }); }
+    else if (h === 9) { pret = true; delai = 1000; if (monte) bandeau(''); var a = attendent; attendent = []; a.forEach(function (f) { f(true); }); }
     else if (h === 3) recu(c.slice(2 + (c[0] << 8 | c[1])));
   }
 }
@@ -49,7 +49,7 @@ setInterval(function () { if (!pret) return; if (Date.now() - vu > 70000) return
 var tCache; document.addEventListener('visibilitychange', function () { clearTimeout(tCache); if (document.hidden) tCache = setTimeout(function () { voulu = false; if (ws) ws.close(); }, 60000); else { voulu = true; delai = 1000; if (ws && Date.now() - vu > 40000) ws.close(); connecte(); if (monte) setTimeout(function () { coucou(true); }, 300); } });
 
 // ---------- Demandes au PC ----------
-var RELANCE = /^(morceau|lire|etat|coucou|code|titres|claudeEtat|fbxEtat|tvEtat|meteo)$/;   // sans effet dans la maison : on peut les renvoyer après une coupure
+var RELANCE = /^(morceau|pousse|lire|etat|coucou|code|titres|claudeEtat|fbxEtat|tvEtat|meteo)$/;   // sans effet dans la maison : on peut les renvoyer après une coupure
 function coupees() { for (var k in demandes) demandes[k].fin(new Error('coupure')); }
 function branche(ms) { return new Promise(function (ok, ko) { if (pret) return ok(); var t = setTimeout(function () { ko(new Error('hors ligne')); }, ms); attendent.push(function () { clearTimeout(t); ok(); }); connecte(); }); }
 async function un(a, p, ms) {
